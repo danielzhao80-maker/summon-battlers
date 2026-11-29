@@ -81,9 +81,9 @@
   <div class="row"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">🗺️ Stage <b id="stageN">1</b>/30</span><span class="pill">⭐ <b id="starsN">0</b></span><span class="pill">🐾 <b id="petsN">0</b>/<b id="petsMax">1024</b></span></div>
   <div class="row">
     <button class="green" id="btnPlay">⚔️ Play</button>
-    <button class="orange" id="btnOnline">🌐 Online fight</button>
+    <button class="orange" id="btnOnline">📱 PvP — 2 devices</button>
     <button class="red" id="btnSurvival">♾️ Survival</button>
-    <button class="red" id="btnPvp">⚔️ PvP (2 players)</button>
+    <button class="red" id="btnPvp">⚔️ PvP — 1 screen</button>
     <button class="green" id="btnDaily">📅 Daily & Quests <span id="dailyDot"></span></button>
     <button id="btnPets">🐾 My Pets & Deck</button>
     <button class="orange" id="btnEggs">🥚 Hatch Eggs</button>
@@ -132,6 +132,7 @@
 </div>
 <div class="screen" id="pvp" style="background:radial-gradient(circle at 50% 20%,#c0392b,#1b1035 70%)">
   <h2>⚔️ PvP — two players, one screen</h2>
+  <div class="row" style="margin:0 0 6px"><button class="orange small" id="pvpTo2">📱 Got 2 phones or computers? Play on 2 devices instead</button></div>
   <div class="sub">Player 1 uses YOUR deck (left side, keys 1–6). Player 2 picks 6 pets below (right side, keys 7 8 9 0 - =). Tap cards or use the keys!</div>
   <div class="sub" id="pvpSub" style="font-weight:900"></div>
   <div class="grid" id="pvpGrid"></div>
@@ -143,8 +144,9 @@
   <div class="row"><button class="small" data-back>⬅ Back</button></div>
 </div>
 <div class="screen" id="online" style="background:radial-gradient(circle at 50% 20%,#1e9e6a,#1b1035 70%)">
-  <h2>🌐 Online fight</h2>
-  <div class="sub">Battle a friend live! You each bring your own deck of 6. One of you makes a battle code, the other joins with it.</div>
+  <h2>📱 PvP on 2 devices</h2>
+  <div class="sub">Battle a friend on <b>another phone, tablet or computer</b> — in the same room or far away. You each bring your own deck of 6 and your own levels.</div>
+  <div class="sub" style="text-align:left;max-width:520px">1️⃣ One player taps <b>Make a battle code</b>.<br>2️⃣ The other player opens Summon Battlers on their device, taps <b>📱 PvP — 2 devices</b>, types the code and taps <b>Join</b>.<br>3️⃣ FIGHT! Your base is always on the left on your own screen.</div>
   <div class="row"><button class="green" id="olHost">Make a battle code</button></div>
   <div class="row"><input id="olCode" maxlength="5" placeholder="CODE"><button id="olJoin">Join</button></div>
   <div class="sub" id="olMsg" style="font-weight:900;font-size:1.05rem;min-height:1.5em"></div>
@@ -1285,7 +1287,7 @@ function renderCustom(editId) {
 function showBattle() {
   show(null); $("hud").classList.add("on"); $("topHud").classList.add("on");
   $("p2box").style.display = battle.pvp ? "flex" : "none"; $("p1lab").style.display = battle.pvp ? "inline-block" : "none";
-  $("hudStage").textContent = battle.pvp ? "⚔️ PvP" : battle.survival ? "♾️ Survival" : battle.online ? `🌐 vs ${NETS.friendName || "a friend"}` : battle.st.event ? `${battle.st.worldDef.emoji} ${battle.st.worldDef.name} — 👹 ${EXTRA[battle.st.bossId].name}` : `${battle.st.worldDef.emoji} Stage ${battle.st.n}${battle.st.boss ? " 👹 BOSS" : ""}`;
+  $("hudStage").textContent = battle.pvp ? "⚔️ PvP" : battle.survival ? "♾️ Survival" : battle.online ? `📱 PvP vs ${NETS.friendName || "a friend"}` : battle.st.event ? `${battle.st.worldDef.emoji} ${battle.st.worldDef.name} — 👹 ${EXTRA[battle.st.bossId].name}` : `${battle.st.worldDef.emoji} Stage ${battle.st.n}${battle.st.boss ? " 👹 BOSS" : ""}`;
   refreshOwnerBtn();
   const card = (id, attr) => `<div class="card rar-${PETS[id].rarity}" ${attr}="${id}"><span class="c">⚡${PETS[id].cost}</span><div class="e" style="font-size:1.6rem">${PETS[id].emoji}</div><div class="n" style="font-size:.72rem">${PETS[id].name}</div></div>`;
   $("hand2").innerHTML = battle.pvp ? battle.pdeck[1].map((id) => card(id, "data-sum2")).join("") : "";
@@ -1326,6 +1328,7 @@ $("customBack").onclick = () => openOwner();
 $("btnDaily").onclick = () => { renderDaily(); show("daily"); };
 $("btnOnline").onclick = () => { olMsg(""); $("olRecord").textContent = `Your online record: ${S.onlineWins || 0} wins / ${S.onlineLosses || 0} losses · your deck: ${S.deck.map((id) => PETS[id].emoji).join(" ")}`; show("online"); };
 $("olHost").onclick = hostOnline;
+$("pvpTo2").onclick = () => $("btnOnline").onclick();
 $("olJoin").onclick = () => joinOnline($("olCode").value);
 $("olCode").addEventListener("keydown", (e) => e.stopPropagation());
 $("olBack").onclick = () => { netReset(); renderMenu(); show("menu"); };
