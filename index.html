@@ -629,6 +629,17 @@ function makeUnit(side, id, lvl, x, lane) {
            summonCd: d.summon ? d.summon.every : 0, revived: false, lvl, ab, abCd: 0 };
 }
 const has = (u, a) => !!(u.ab && u.ab.has(a));
+// ---- ⚡ THE ARCADE'S ABILITIES for Summon Battlers (learned in the arcade's 🛒 shop, up to 3 switched on in the ⚡ bar).
+// They work in the campaign, boss, Survival and event fights — not in PvP or online (those stay fair).
+if (window.ArcadeShop && ArcadeShop.setGame) ArcadeShop.setGame("summon");
+const shopBoost = (k) => { try { const v = window.ArcadeShop && ArcadeShop.abilityValue ? Number(ArcadeShop.abilityValue(k, "summon")) : 0; return v > 0 ? v : 0; } catch (e) { return 0; } };
+function applyShopAbilities(bt) {   // read once when a battle starts (not every frame)
+  const b = bt.shop = { tough: shopBoost("tough"), power: shopBoost("power"), swift: shopBoost("swift"), energy: shopBoost("energy"), greed: shopBoost("greed"), spell: shopBoost("spell") };
+  if (b.tough && isFinite(bt.base[0])) { bt.base[0] = Math.round(bt.base[0] * (1 + b.tough / 100)); bt.baseMax[0] = bt.base[0]; }
+  if (b.energy) bt.energy[0] = Math.min(MAX_ENERGY, bt.energy[0] + Math.round(b.energy));
+  return bt;
+}
+const shopCoins = (bt, coins) => Math.round(coins * (1 + ((bt.shop && bt.shop.greed) || 0) / 100));   // 🪙 Coin Finder
 // ---- ✨ SPELLS: unlocked by beating stages; tap one in battle (each has a cooldown). Not in online fights.
 const SPELLS = {
   lightning: { emoji: "⚡", name: "Lightning",    after: 1,  cd: 900,  desc: "Strikes the 3 strongest enemy pets." },
@@ -642,7 +653,7 @@ function castSpell(k) {
   const bt = battle, sp = SPELLS[k]; if (!bt || bt.over || bt.online || !sp) return "No spells here.";
   if (!spellOpen(k)) return `🔒 Beat stage ${sp.after} to unlock ${sp.name}.`;
   bt.spellCd = bt.spellCd || {}; if ((bt.spellCd[k] || 0) > 0) return `${sp.emoji} Not ready yet.`;
-  bt.spellCd[k] = sp.cd;
+  bt.spellCd[k] = Math.round(sp.cd / (1 + ((bt.shop && bt.shop.spell) || 0) / 100));   // (✨ Spell Master)
   const foes = bt.units.filter((u) => u.hp > 0 && u.side === 1), mine = bt.units.filter((u) => u.hp > 0 && u.side === 0), pw = 1 + 0.12 * Math.max(0, S.stage - 1);
   if (k === "lightning") foes.sort((a, b) => b.hp - a.hp).slice(0, 3).forEach((u) => { hurt(bt, u, 220 * pw); bt.shots.push({ x: u.x, y: 0, tx: u.x, ty: u.y, t: 14, col: "#fff59d" }); });
   if (k === "heal") mine.forEach((u) => (u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.4)));
@@ -658,7 +669,7 @@ function startSurvival() {
   const st = { n: 0, survival: true, world: 4, worldDef: { name: "Survival", emoji: "♾️", sky: ["#2d1b69", "#e17055"], ground: "#5d4037" }, boss: false, bossId: null, enemyLvl: 1, deck: [], baseHp: Infinity, coins: 0, aiSlow: 1 };
   battle = { st, rnd: Math.random, frame: 0, units: [], shots: [], fx: [], texts: [], over: false, energy: [6, 0], tick: [0, 0], base: [1200, Infinity], baseMax: [1200, Infinity],
              aiWait: 1e9, bossOut: true, survival: true, wave: 0, nextWave: 180 };
-  showBattle(); return null;
+  applyShopAbilities(battle); showBattle(); return null;
 }
 function survivalWave(bt) {   // the next wave: more pets, rarer and higher level each time
   bt.wave++;
@@ -788,7 +799,7 @@ function startEventBoss(rnd) {   // 👹 the event boss, as strong as how far yo
   battle = { st, rnd, frame: 0, units: [], shots: [], fx: [], texts: [], over: false, energy: [5, 5], tick: [0, 0],
              base: [Math.round(1000 * (1 + 0.08 * (totalStars() / 10))), st.baseHp], baseMax: [0, st.baseHp], aiWait: 120, bossOut: false };
   battle.baseMax[0] = battle.base[0];
-  showBattle(); return null;
+  applyShopAbilities(battle); showBattle(); return null;
 }
 function redeemEventCode(code) {   // → a message, or null if it isn't an event code
   const c = EVENT_CODES[code]; if (!c) return null;
@@ -839,7 +850,7 @@ function startStage(n, rnd) {
   battle = { st, rnd, frame: 0, units: [], shots: [], fx: [], texts: [], over: false, energy: [5, 5], tick: [0, 0],
              base: [Math.round(1000 * (1 + 0.08 * (totalStars() / 10))), st.baseHp], baseMax: [0, st.baseHp], aiWait: 120, bossOut: false };
   battle.baseMax[0] = battle.base[0];
-  showBattle(); return null;
+  applyShopAbilities(battle); showBattle(); return null;
 }
 function summon(side, id) {   // side 0 = you, 1 = the enemy (or your friend online). Returns true if it came out.
   const bt = battle; if (!bt || bt.over) return false;
@@ -854,6 +865,7 @@ function summon(side, id) {   // side 0 = you, 1 = the enemy (or your friend onl
   const lane = Math.floor(bt.rnd() * LANES.length), x = side === 0 ? BASE_X[0] + 40 : BASE_X[1] - 40;
   if (side === 0 && !bt.online && !bt.pvp) questAdd("summon", 1);
   bt.units.push(makeUnit(side, id, side === 0 || bt.pvp ? lvlOf(id) : bt.online ? Math.max(1, Math.min(MAX_LVL, (NETS.friendLvls || {})[id] || 1)) : bt.st.enemyLvl, x, lane));
+  if (side === 0 && bt.shop && bt.shop.power) bt.units[bt.units.length - 1].dmg *= 1 + bt.shop.power / 100;   // (💥 Fierce Pets)
   return true;
 }
 function auraBoost(bt, u) {   // 🦁 +25% from a friendly Lion King near
@@ -881,7 +893,7 @@ function step() {
   if (S.infEnergy && !bt.online && !bt.pvp) bt.energy[0] = MAX_ENERGY;   // 👑 ⚡ infinite energy
   if (bt.spellCd) for (const k in bt.spellCd) if (bt.spellCd[k] > 0) bt.spellCd[k]--;   // ✨
   if (bt.survival && (bt.frame >= bt.nextWave || (bt.frame > bt.nextWave - 1020 && !bt.units.some((u) => u.side === 1 && u.hp > 0)))) { survivalWave(bt); bt.nextWave = bt.frame + 1200; }   // ♾️
-  for (const s of [0, 1]) if ((bt.tick[s] += dbl) >= ENERGY_EVERY * (s ? bt.st.aiSlow : 1)) { bt.tick[s] = 0; bt.energy[s] = Math.min(MAX_ENERGY, bt.energy[s] + 1); }
+  for (const s of [0, 1]) if ((bt.tick[s] += dbl * (s === 0 && bt.shop ? 1 + bt.shop.swift / 100 : 1)) >= ENERGY_EVERY * (s ? bt.st.aiSlow : 1)) { bt.tick[s] = 0; bt.energy[s] = Math.min(MAX_ENERGY, bt.energy[s] + 1); }
   // 🤖 the enemy: the boss comes out first on a boss stage, then it summons what it can afford (with a little wait)
   if (bt.st.boss && !bt.bossOut && bt.frame > 90) { bt.bossOut = true; bt.units.push(makeUnit(1, bt.st.bossId, 1 + Math.floor(bt.st.n / 12), BASE_X[1] - 50, 1));
     if (bt.st.bossScale) { const b = bt.units[bt.units.length - 1]; b.hp *= bt.st.bossScale; b.maxHp = b.hp; b.dmg *= Math.max(0.4, bt.st.bossScale); if (bt.st.n < 18) b.summonCd = Infinity; }   // 🎃 🎄 the event boss grows with you (its helpers come from stage 18)
@@ -993,7 +1005,7 @@ function endBattle(giveUp) {
     const E = EVENTS[bt.st.event], boss = EXTRA[E.boss];
     if (win) {
       const before = badgesOf(); S.evBossWins = Object.assign({}, S.evBossWins, { [E.id]: ((S.evBossWins || {})[E.id] || 0) + 1 });
-      const got = addEventCur(40), coins = 200; S.coins += coins; S.wins = (S.wins || 0) + 1; questAdd("win", 1); questAdd("boss", 1);
+      const got = addEventCur(40), coins = shopCoins(bt, 200); S.coins += coins; S.wins = (S.wins || 0) + 1; questAdd("win", 1); questAdd("boss", 1);
       const fresh = badgesOf().filter((b) => !before.includes(b)); save();
       showResult(`${E.emoji} ${boss.emoji} YOU BEAT THE ${boss.name.toUpperCase()}!`, `🪙 +${coins}${got}${fresh.length ? ` · 🏅 NEW BADGE: ${fresh.join(", ")}!` : ""}`, false);
     } else {
@@ -1003,7 +1015,7 @@ function endBattle(giveUp) {
     return;
   }
   if (bt.survival) {   // ♾️ coins for every wave you got through
-    bt.over = true; const w = Math.max(0, bt.wave - (bt.units.some((u) => u.side === 1 && u.hp > 0) ? 1 : 0)), coins = 20 * w, best = w > (S.bestWave || 0);
+    bt.over = true; const w = Math.max(0, bt.wave - (bt.units.some((u) => u.side === 1 && u.hp > 0) ? 1 : 0)), coins = shopCoins(bt, 20 * w), best = w > (S.bestWave || 0);
     S.coins += coins; if (best) S.bestWave = w; questAdd("survive", w, true); const ev = addEventCur(w); save();
     showResult(best ? `♾️ NEW BEST: wave ${w}!` : `♾️ You survived ${w} wave${w === 1 ? "" : "s"}`, `🪙 +${coins}${ev} · your best: wave ${S.bestWave || 0}`, false);
     return;
@@ -1015,7 +1027,7 @@ function endBattle(giveUp) {
   let title, text;
   if (win) {
     const stars = starsFor(bt), first = !S.stars[n], better = stars > (S.stars[n] || 0);
-    let coins = bt.st.coins + (first ? 50 : 0) + (better && stars === 3 ? 60 : 0);
+    let coins = shopCoins(bt, bt.st.coins + (first ? 50 : 0) + (better && stars === 3 ? 60 : 0));
     S.coins += coins; S.wins = (S.wins || 0) + 1; questAdd("win", 1); if (bt.st.boss) questAdd("boss", 1);
     if (better) S.stars[n] = stars;
     if (n === S.stage && S.stage < STAGES) S.stage++;
@@ -1028,7 +1040,7 @@ function endBattle(giveUp) {
     if (n === STAGES) earnTitle("sb-champion", "🏆 SUMMON CHAMPION! You beat all 30 stages — title unlocked!");
     if (bt.st.boss && bt.units.filter((u) => u.side === 0).length === 0) {}
   } else {
-    const coins = giveUp ? 0 : 10 + 3 * n; S.coins += coins; const ev = giveUp ? "" : addEventCur(1);
+    const coins = giveUp ? 0 : shopCoins(bt, 10 + 3 * n); S.coins += coins; const ev = giveUp ? "" : addEventCur(1);
     title = giveUp ? "🏳️ You gave up" : "💥 Defeat";
     text = giveUp ? "Try again — level up your pets in 🐾 My Pets!" : `Your base fell. 🪙 +${coins}${ev} for trying. Level up your pets and hatch more eggs!`;
   }

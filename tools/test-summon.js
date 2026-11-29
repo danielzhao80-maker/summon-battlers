@@ -518,6 +518,26 @@ q('ownerAction("evforce", "");'); delete store['summon_battlers_event_force'];
 q('renderEvent();');
 check(q("document.getElementById('evBody').innerHTML") === '' || q('eventNow()') !== null, 'no event: the event screen says come back later');
 
+// ---- ⚡ the arcade's abilities ----
+reset({ stage: 5 });
+q(`var __base = (startStage(1), battle.base[0]); battle = null;`);
+q(`window.ArcadeShop = Object.assign(window.ArcadeShop || {}, { abilityValue: function (k, g) { return g === 'summon' ? ({ tough: 50, power: 40, swift: 30, energy: 3, greed: 50, spell: 100 })[k] || 0 : 0; } });`);
+q(`startStage(1);`);
+check(q('battle.base[0]') === Math.round(q('__base') * 1.5) && q('battle.baseMax[0]') === q('battle.base[0]'), '🏰 Strong Castle: +50% base HP');
+check(q('battle.energy[0]') === 8, '💎 Head Start: +3 ⚡ at the start');
+q(`battle.energy[0] = 10; summon(0, 'mouse');`);
+check(Math.abs(q(`battle.units[battle.units.length - 1].dmg`) - q(`makeUnit(0, 'mouse', lvlOf('mouse'), 0, 0).dmg`) * 1.4) < 1e-6, '💥 Fierce Pets: +40% damage');
+q(`S.stage = 5; castSpell('lightning');`);
+check(q(`battle.spellCd.lightning`) === Math.round(q('SPELLS.lightning.cd') / 2), '✨ Spell Master: spells recharge 2× faster');
+q(`battle.energy[0] = 0; battle.tick[0] = 0; for (var i = 0; i < 51; i++) step();`);
+check(q('battle.energy[0]') >= 1, '⚡ Quick Energy: ⚡ comes faster (1 in 51 frames, normally 66)');
+q(`S.coins = 0; battle.base[1] = 0; step();`);
+check(q('S.coins') === Math.round((q('stageInfo(1).coins') + 50 + (q('S.stars[1]') === 3 ? 60 : 0)) * 1.5), '🪙 Coin Finder: +50% coins', q('S.coins'));
+// not in PvP / online
+reset(); q(`startPvP(['frog']);`);
+check(!q('battle.shop') && q('battle.energy[0]') === 5, '…not in ⚔️ PvP (fair play)');
+q('battle = null; delete window.ArcadeShop.abilityValue;');
+
 // ---- screens + drawing ----
 reset();
 q(`renderMenu(); renderMap(); renderPets(); renderEggs(); showPet('mouse'); startStage(1); for (var i = 0; i < 200; i++) step(); renderHud(); draw();`);
