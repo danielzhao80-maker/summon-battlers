@@ -602,7 +602,7 @@ function ownerAction(act, arg) {
   if (act === "evpets") { for (const id of Object.keys(EVENT_PETS)) if (!S.pets[id]) S.pets[id] = { lvl: 1, shards: 0 }; save(); return "🎃🎄 All 8 event pets are yours!"; }
   if (act === "titles") { ["sb-summoner", "sb-mythic", "sb-champion"].forEach((t) => earnTitle(t)); return "🏅 All 3 Summon Battlers arcade titles"; }
   if (act === "codes") { S.codes = []; save(); return "🎁 Every code works again"; }
-  if (act === "reset") { const keepOwner = S.owner; S = freshSave(); S.owner = keepOwner; save(); return "🔄 Started over (you're still the owner)"; }
+  if (act === "reset") { const keepOwner = S.owner, fromGrant = S.ownerFromGrant; S = freshSave(); S.owner = keepOwner; if (fromGrant) S.ownerFromGrant = true; save(); return "🔄 Started over (you're still the owner)"; }
   return "?";
 }
 function redeemCode(raw) {
@@ -1054,7 +1054,8 @@ let toastT = 0;
 function toast(t) { const e = $("toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => (e.style.display = "none"), 2600); }
 function show(id) { document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id)); $("hud").classList.remove("on"); $("topHud").classList.remove("on"); try { renderEventDecor(); } catch (e) {} }
 document.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => { renderMenu(); show("menu"); }));
-function refreshOwnerBtn() { const on = isOwner() && ownerVisit; $("btnOwner").style.display = on && !battle ? "inline-block" : "none"; $("btnOwnerB").style.display = on ? "inline-block" : "none"; }
+function refreshOwnerBtn() { const on = isOwner() && (ownerVisit || S.ownerFromGrant);   // (👑 given by the owner in the arcade: always shown)
+  $("btnOwner").style.display = on && !battle ? "inline-block" : "none"; $("btnOwnerB").style.display = on ? "inline-block" : "none"; }
 let ownerFrom = "menu";
 function openOwner() { ownerFrom = battle && !battle.over ? "battle" : "menu"; if (battle && !battle.over) battle.paused = true; renderOwner(); $("ownMsg").textContent = ""; show("owner"); }
 function renderOwner() {
