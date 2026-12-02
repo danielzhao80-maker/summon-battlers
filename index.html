@@ -792,6 +792,11 @@ function ownerAction(act, arg) {
   if (act === "evcur") { S.candy = (S.candy || 0) + 500; S.presents = (S.presents || 0) + 500; save(); return "🍬 +500 candy and 🎁 +500 presents"; }
   if (act === "evpets") { for (const id of Object.keys(EVENT_PETS)) if (!S.pets[id]) S.pets[id] = { lvl: 1, shards: 0 }; save(); return "🎃🎄 All 8 event pets are yours!"; }
   if (act === "rebirths") { S.rebirths = Math.max(0, Math.min(MAX_REBIRTH, +arg)); S.rebirthCycle = (S.rebirthCycle | 0) + 1; save(); return `♻️ Rebirths: ${S.rebirths}/${MAX_REBIRTH}`; }
+  if (act === "mutallpets") {   // 🧬 every mutation on EVERY pet you have
+    const ids = Object.keys(S.pets).filter((id) => PETS[id]);
+    for (const id of ids) for (const k of Object.keys(MUTATIONS)) addMutation(id, k, true);
+    save(); return `🧬 ALL ${Object.keys(MUTATIONS).length} mutations on ALL ${ids.length} of your pets!`;
+  }
   if (act === "mutall" || act === "mutone" || act === "mutclear") {   // 🧬 the owner has no mutation limit
     const id = arg || ($("ownMutPet") ? $("ownMutPet").value : ""); if (!S.pets[id]) return "Pick a pet you have.";
     if (act === "mutall") { for (const k of Object.keys(MUTATIONS)) addMutation(id, k, true); save(); return `🧬 ${PETS[id].emoji} ${PETS[id].name} has ALL ${Object.keys(MUTATIONS).length} mutations!`; }
@@ -1274,7 +1279,7 @@ function renderOwner() {
     sec("🐾 Pets", btn("allpets", "", `🐾 Every pet (all ${Object.keys(PETS).length})`, "green") + btn("maxpets", "", "⭐ Max level for all my pets", "green") + btn("bestdeck", "", "🃏 Best deck") + btn("anypet", "", onOff(S.anyPet, "🐾 Summon any pet"), S.anyPet ? "green" : "")) +
     sec(`♻️ Rebirths (${rebirths()}/${MAX_REBIRTH})`, btn("rebirths", MAX_REBIRTH, "♻️ All 10 rebirths (every super egg + Prestige)", "green") + btn("rebirths", Math.min(MAX_REBIRTH, rebirths() + 1), "+1 rebirth") + btn("rebirths", 0, "Back to 0", "red")) +
     sec("🧬 Mutations (no limit for the owner)", `<select id="ownMutPet" style="font-family:inherit;font-weight:900;border-radius:12px;padding:6px;max-width:220px">${Object.keys(S.pets).filter((id) => PETS[id]).sort((a, b) => RAR_RANK[PETS[b].rarity] - RAR_RANK[PETS[a].rarity] || PETS[a].name.localeCompare(PETS[b].name)).map((id) => `<option value="${id}" ${id === ownMutPick ? "selected" : ""}>${PETS[id].emoji} ${PETS[id].name.replace(/[<>&"]/g, "")}${mutsOf(id).length ? ` · 🧬${mutsOf(id).length}` : ""}</option>`).join("")}</select>` +
-      btn("mutall", "", `🧬 ALL ${Object.keys(MUTATIONS).length} mutations on it`, "green") + btn("mutone", "", "➕ 1 random mutation") + btn("mutclear", "", "🧹 Clear its mutations", "red")) +
+      btn("mutall", "", `🧬 ALL ${Object.keys(MUTATIONS).length} mutations on it`, "green") + btn("mutone", "", "➕ 1 random mutation") + btn("mutclear", "", "🧹 Clear its mutations", "red") + btn("mutallpets", "", "🧬🧬 ALL mutations on ALL my pets", "orange")) +
     sec("🗺️ Stages", btn("stages", "", "🔓 Unlock all 30") + btn("stars", "", "⭐⭐⭐ Every stage", "green")) +
     sec("⚔️ In battle", btn("infenergy", "", onOff(S.infEnergy, "⚡ Infinite energy"), S.infEnergy ? "green" : "") + btn("win", "", "⚡ Win this battle", "green") +
       ["👹 Ogre", "🦂 Scorpion King", "🦣 Mammoth", "🗿 Magma Golem", "👾 Void Lord"].map((n, i) => btn("boss", i, `${n} on my side`, "red")).join("")) +

@@ -523,6 +523,8 @@ q('battle = null;');
 reset({ owner: true });
 check(/ALL \d+ mutations/.test(q("ownerAction('mutall', 'mouse')")) && q("mutsOf('mouse').length") === q('Object.keys(MUTATIONS).length'), '👑 owner: EVERY mutation on one pet');
 q('renderOwner();'); check(/ownMutPet/.test(q("document.getElementById('ownBody').innerHTML")), '…from a 🧬 section in the Owner Panel');
+check(/ALL \d+ mutations on ALL 4 of your pets/.test(q("ownerAction('mutallpets')")) && q("Object.keys(S.pets).every(function (id) { return mutsOf(id).length === Object.keys(MUTATIONS).length; })"), '👑 owner: ALL mutations on ALL pets (one button)');
+check(/mutallpets/.test(q("document.getElementById('ownBody').innerHTML")), '…the button is in the 🧬 section');
 check(/cleared/.test(q("ownerAction('mutclear', 'mouse')")) && q("mutsOf('mouse').length") === 0, '…and clear them');
 q("S.pets.mouse.muts = ['mighty'];"); q('showPet("mouse"); renderPets();');
 check(/Mighty/.test(q("document.getElementById('petInfo').innerHTML")) && /🧬💪/.test(q("document.getElementById('petGrid').innerHTML")), 'mutations show on the pet card and in its info');
