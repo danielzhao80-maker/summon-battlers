@@ -499,6 +499,34 @@ q('renderRebirth(); renderEggs();');
 check(/Rebirths: 10 \/ 10/.test(q("document.getElementById('rebirthBody').innerHTML")) && /Infinity Egg/.test(q("document.getElementById('eggGrid').innerHTML")), 'the ♻️ Rebirth and 🥚 screens draw');
 reset({ owner: true, coins: 99999 }); check(/Rebirths: 10\/10/.test(q("ownerAction('rebirths', 10)")) && !q("hatch('infinity', false, 0.1, 0.1).error"), '👑 owner: all 10 rebirths');
 
+// ---- 🧬 mutations ----
+reset();
+check(q('Object.keys(MUTATIONS).length') >= 20 && q('MUT_LIMIT') === 3 && q("Object.values(MUTATIONS).every(function (m) { return m.emoji && m.name && m.w > 0 && m.desc && (!m.ab || ABILITIES[m.ab]); })"), 'lots of mutations (' + q('Object.keys(MUTATIONS).length') + '), each with a real power');
+check(q('mutChance("basic")') < q('mutChance("celestial")') && q('mutChance("celestial")') < q('mutChance("infinity")'), 'better eggs mutate more often');
+q("S.coins = 99999;");
+const h = JSON.parse(q(`JSON.stringify(hatch('basic', false, 0.01, 0.5))`));
+check(h.id && !h.mut, 'most hatches: no mutation');
+check(q(`maybeMutate('mouse', 1, 0, 0)`) && q("mutsOf('mouse').length") === 1, 'a lucky hatch mutates the pet');
+q("maybeMutate('mouse', 1, 0, 0.5); maybeMutate('mouse', 1, 0, 0.9);");
+check(q("mutsOf('mouse').length") === 3 && q("maybeMutate('mouse', 1, 0, 0.3)") === null && q("mutsOf('mouse').length") === 3, 'at most 3 mutations on one pet');
+check(new Set(q("mutsOf('mouse')")).size === 3, '…all different');
+check(/already has 3/.test(q("buyMutation('mouse')")), '🧪 no potion past 3 either');
+check(/MUTATION/.test(q("buyMutation('frog')")) && q("mutsOf('frog').length") === 1 && q('S.coins') < 99999 - 4999, '🧪 a Mutation Potion (🪙 5,000) gives a random one');
+// in battle
+q("S.pets.bird.muts = ['mighty', 'hearty', 'giant']; startStage(1); battle.energy[0] = 10; summon(0, 'bird');");
+const pb = q("makeUnit(0, 'bird', lvlOf('bird'), 0, 0)"), ub = q('battle.units[battle.units.length - 1]');
+check(Math.abs(ub.dmg - pb.dmg * 1.25 * 1.4) < 1e-6 && Math.abs(ub.maxHp - pb.maxHp * 1.4 * 1.4) < 1e-6, 'in battle: 💪 Mighty +25% damage, ❤️ Hearty +40% health, 🌟 Giant ×1.4');
+q("S.pets.bunny.muts = ['blazing', 'swift']; summon(0, 'bunny');");
+check(q("battle.units[battle.units.length - 1].ab.has('burn')") && Math.abs(q("battle.units[battle.units.length - 1].spd") - 1.3) < 1e-9, '…🔥 Blazing gives Burn, 💨 Swift +30% speed');
+q('battle = null;');
+// the owner: no limit
+reset({ owner: true });
+check(/ALL \d+ mutations/.test(q("ownerAction('mutall', 'mouse')")) && q("mutsOf('mouse').length") === q('Object.keys(MUTATIONS).length'), '👑 owner: EVERY mutation on one pet');
+q('renderOwner();'); check(/ownMutPet/.test(q("document.getElementById('ownBody').innerHTML")), '…from a 🧬 section in the Owner Panel');
+check(/cleared/.test(q("ownerAction('mutclear', 'mouse')")) && q("mutsOf('mouse').length") === 0, '…and clear them');
+q("S.pets.mouse.muts = ['mighty'];"); q('showPet("mouse"); renderPets();');
+check(/Mighty/.test(q("document.getElementById('petInfo').innerHTML")) && /🧬💪/.test(q("document.getElementById('petGrid').innerHTML")), 'mutations show on the pet card and in its info');
+
 // ---- ⚔️ PvP (same screen) ----
 reset(); q(`S.pets['fire-tiger'] = { lvl: 5, shards: 0 };`);
 check(/at least 1/.test(q(`startPvP([])`)), 'Player 2 needs a deck');

@@ -119,7 +119,7 @@
   <div class="row" id="petFilters" style="margin:4px 0"></div>
   <div class="grid" id="petGrid"></div>
   <div class="row"><button class="small" data-back>⬅ Back</button></div>
-  <div class="card" id="petInfo" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,92vw);background:#2c1450;z-index:20;cursor:default"></div>
+  <div class="card" id="petInfo" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,92vw);max-height:88vh;overflow-y:auto;background:#2c1450;z-index:20;cursor:default"></div>
 </div>
 
 <!-- 🥚 eggs -->
@@ -570,10 +570,77 @@ function hatchPrestige() {   // 🏆 every pet at max level, every stage ⭐⭐�
   if (S.prestigeCycle === (S.rebirthCycle | 0)) return { error: "🏆 You already hatched this rebirth's Prestige Egg — rebirth again for a new one." };
   if (!canSpend(EGGS.prestige.cost)) return { error: `You need 🪙 ${EGGS.prestige.cost.toLocaleString()}.` };
   spend(EGGS.prestige.cost);
-  for (const id of Object.keys(PETS)) if (!PETS[id].ownerOnly) S.pets[id] = { lvl: MAX_LVL, shards: (S.pets[id] && S.pets[id].shards) || 0 };
+  for (const id of Object.keys(PETS)) if (!PETS[id].ownerOnly) S.pets[id] = Object.assign(S.pets[id] || { shards: 0 }, { lvl: MAX_LVL });   // (🧬 mutations kept)
   S.stage = STAGES; for (let n = 1; n <= STAGES; n++) S.stars[n] = 3;
   S.prestigeCycle = S.rebirthCycle | 0; S.prestigeMax = true; S.hatched = (S.hatched || 0) + 1;
   save(); return { prestige: true };
+}
+// ---- 🧬 MUTATIONS: a hatched pet can MUTATE (the better the egg, the better the chance). Most mutations give the pet an
+// extra power; the rarest boost all its stats. Up to 3 on one pet — only the 👑 Owner Panel can go past that (all of them!).
+// They work in the campaign, boss, event and Survival fights (not PvP or online, to keep those fair).
+const MUT_LIMIT = 3;
+const MUTATIONS = {
+  mighty:    { emoji: "💪", name: "Mighty",      w: 10, dmg: 0.25, desc: "+25% damage" },
+  hearty:    { emoji: "❤️", name: "Hearty",      w: 10, hp: 0.4,   desc: "+40% health" },
+  swift:     { emoji: "💨", name: "Swift",       w: 10, speed: 0.3, desc: "+30% speed" },
+  blazing:   { emoji: "🔥", name: "Blazing",     w: 8, ab: "burn",    desc: "hits set enemies on fire" },
+  frozen:    { emoji: "🧊", name: "Frozen",      w: 8, ab: "frost",   desc: "hits freeze enemies" },
+  charged:   { emoji: "⚡", name: "Charged",     w: 8, ab: "chain",   desc: "hits jump to another enemy" },
+  overgrown: { emoji: "🌿", name: "Overgrown",   w: 8, ab: "regen",   desc: "heals itself all the time" },
+  tidal:     { emoji: "🌊", name: "Tidal",       w: 8, ab: "splashw", desc: "hits splash the enemies next to it" },
+  venomous:  { emoji: "☠️", name: "Venomous",    w: 8, ab: "venom",   desc: "hits poison" },
+  stony:     { emoji: "🪨", name: "Stony",       w: 8, ab: "armor",   desc: "takes 25% less damage" },
+  sharp:     { emoji: "🗡️", name: "Sharp",       w: 7, ab: "crit",    desc: "25% chance of double damage" },
+  piercing:  { emoji: "🎯", name: "Piercing",    w: 7, ab: "pierce",  desc: "shots hit 1 more enemy" },
+  hasty:     { emoji: "🌪️", name: "Hasty",       w: 7, ab: "haste",   desc: "moves and attacks faster" },
+  vampiric:  { emoji: "🧛", name: "Vampiric",    w: 6, ab: "vamp",    desc: "heals from the damage it does" },
+  blessed:   { emoji: "✨", name: "Blessed",     w: 6, ab: "bless",   desc: "every hit heals friends near it" },
+  healing:   { emoji: "💚", name: "Healing",     w: 6, ab: "mend",    desc: "heals friends near it" },
+  diving:    { emoji: "🦅", name: "Diving",      w: 6, ab: "dive",    desc: "its first hit does 2×" },
+  giant:     { emoji: "🌟", name: "Giant",       w: 4, ab: "giant",   desc: "+40% health and damage" },
+  twin:      { emoji: "⚔️", name: "Twin",        w: 4, ab: "double",  desc: "attacks twice" },
+  undying:   { emoji: "♻️", name: "Undying",     w: 3, ab: "revive",  desc: "comes back once" },
+  stormcall: { emoji: "🌩️", name: "Stormcaller", w: 3, ab: "thunder", desc: "lightning hits the strongest enemy every 5 s" },
+  rainbow:   { emoji: "🌈", name: "Rainbow",     w: 2, dmg: 0.2, hp: 0.2, speed: 0.1, desc: "+20% damage and health, +10% speed" },
+  shadowy:   { emoji: "🌑", name: "Shadow",      w: 2, dmg: 0.35, ab: "vamp", desc: "+35% damage and heals from it" },
+  cosmic:    { emoji: "🌌", name: "Cosmic",      w: 1, dmg: 0.3, hp: 0.3, ab: "chain", desc: "+30% damage and health, and chain hits" },
+  golden:    { emoji: "👑", name: "Golden",      w: 1, dmg: 0.5, hp: 0.5, speed: 0.2, desc: "+50% damage and health, +20% speed" },
+};
+const MUT_CHANCE = { basic: 0.05, golden: 0.08, cosmic: 0.12, celestial: 0.15 };
+const mutChance = (kind) => MUT_CHANCE[kind] ?? (EGGS[kind] && EGGS[kind].rebirth ? 0.15 + 0.015 * EGGS[kind].rebirth : 0.1);
+const mutsOf = (id) => (S.pets[id] && Array.isArray(S.pets[id].muts) ? S.pets[id].muts.filter((k) => MUTATIONS[k]) : []);
+function rollMutation(id, r) {   // a random mutation this pet doesn't have yet (rarer ones less often) → its key, or null
+  const have = mutsOf(id), list = Object.keys(MUTATIONS).filter((k) => !have.includes(k)); if (!list.length) return null;
+  let x = (r === undefined ? Math.random() : r) * list.reduce((a, k) => a + MUTATIONS[k].w, 0);
+  for (const k of list) { x -= MUTATIONS[k].w; if (x < 0) return k; }
+  return list[list.length - 1];
+}
+function addMutation(id, key, noLimit) {   // → the key, or null (no such pet / already has it / 3 already)
+  const p = S.pets[id]; if (!p || !MUTATIONS[key]) return null;
+  p.muts = mutsOf(id); if (p.muts.includes(key) || (!noLimit && p.muts.length >= MUT_LIMIT)) return null;
+  p.muts.push(key); return key;
+}
+function maybeMutate(id, chance, r1, r2) {   // after hatching: maybe a mutation (only if the pet has room for one)
+  if (mutsOf(id).length >= MUT_LIMIT || (r1 === undefined ? Math.random() : r1) >= chance) return null;
+  return addMutation(id, rollMutation(id, r2));
+}
+const MUT_POTION = 5000;   // 🧪 buy a random mutation for a pet (if it has room)
+function buyMutation(id) {
+  if (!S.pets[id]) return "You don't have that pet.";
+  if (mutsOf(id).length >= MUT_LIMIT) return `🧬 ${PETS[id].name} already has ${MUT_LIMIT} mutations (the most you can have).`;
+  if (!canSpend(MUT_POTION)) return `🧪 A Mutation Potion costs 🪙 ${MUT_POTION.toLocaleString()}.`;
+  spend(MUT_POTION); const k = addMutation(id, rollMutation(id)); save();
+  return `🧪 MUTATION! ${PETS[id].name} is now ${MUTATIONS[k].emoji} ${MUTATIONS[k].name} — ${MUTATIONS[k].desc}!`;
+}
+function applyMutations(u, id) {   // in battle (your pets)
+  for (const k of mutsOf(id)) {
+    const M = MUTATIONS[k];
+    if (M.ab === "giant" && !u.ab.has("giant")) { u.hp *= 1.4; u.maxHp *= 1.4; u.dmg *= 1.4; }
+    if (M.ab) u.ab.add(M.ab);
+    if (M.dmg) u.dmg *= 1 + M.dmg;
+    if (M.hp) { u.hp *= 1 + M.hp; u.maxHp *= 1 + M.hp; }
+    if (M.speed) u.spd = (u.spd || 1) * (1 + M.speed);
+  }
 }
 const shardsFor = (lvl) => 10 * lvl;       // shards to go from lvl → lvl+1
 const coinsFor = (lvl) => 60 * lvl;        // and coins
@@ -654,6 +721,7 @@ function hatch(kind, free, r1, r2) {   // → { id, fresh, shards } or { error }
   let out;
   if (!S.pets[id]) { S.pets[id] = { lvl: 1, shards: 0 }; if (S.deck.length < DECK_SIZE) S.deck.push(id); out = { id, fresh: true, shards: 0 }; }
   else { const sh = RARITY[rar].shards; S.pets[id].shards += sh; out = { id, fresh: false, shards: sh }; }
+  out.mut = maybeMutate(id, mutChance(kind));   // 🧬
   save();
   if (S.hatched >= 10) earnTitle("sb-summoner", "🐣 SUMMONER! 10 eggs hatched — title unlocked!");
   if (RAR_RANK[rar] >= RAR_RANK.mythic) earnTitle("sb-mythic", "🌈 MYTHIC FINDER! You hatched a Mythic pet — a secret title!");
@@ -724,6 +792,12 @@ function ownerAction(act, arg) {
   if (act === "evcur") { S.candy = (S.candy || 0) + 500; S.presents = (S.presents || 0) + 500; save(); return "🍬 +500 candy and 🎁 +500 presents"; }
   if (act === "evpets") { for (const id of Object.keys(EVENT_PETS)) if (!S.pets[id]) S.pets[id] = { lvl: 1, shards: 0 }; save(); return "🎃🎄 All 8 event pets are yours!"; }
   if (act === "rebirths") { S.rebirths = Math.max(0, Math.min(MAX_REBIRTH, +arg)); S.rebirthCycle = (S.rebirthCycle | 0) + 1; save(); return `♻️ Rebirths: ${S.rebirths}/${MAX_REBIRTH}`; }
+  if (act === "mutall" || act === "mutone" || act === "mutclear") {   // 🧬 the owner has no mutation limit
+    const id = arg || ($("ownMutPet") ? $("ownMutPet").value : ""); if (!S.pets[id]) return "Pick a pet you have.";
+    if (act === "mutall") { for (const k of Object.keys(MUTATIONS)) addMutation(id, k, true); save(); return `🧬 ${PETS[id].emoji} ${PETS[id].name} has ALL ${Object.keys(MUTATIONS).length} mutations!`; }
+    if (act === "mutone") { const k = rollMutation(id); if (!k) return "It already has every mutation."; addMutation(id, k, true); save(); return `🧬 +${MUTATIONS[k].emoji} ${MUTATIONS[k].name} (now ${mutsOf(id).length})`; }
+    S.pets[id].muts = []; save(); return `🧹 ${PETS[id].name}'s mutations cleared`;
+  }
   if (act === "titles") { ["sb-summoner", "sb-mythic", "sb-champion"].forEach((t) => earnTitle(t)); return "🏅 All 3 Summon Battlers arcade titles"; }
   if (act === "codes") { S.codes = []; save(); return "🎁 Every code works again"; }
   if (act === "reset") { const keepOwner = S.owner, fromGrant = S.ownerFromGrant; S = freshSave(); S.owner = keepOwner; if (fromGrant) S.ownerFromGrant = true; save(); return "🔄 Started over (you're still the owner)"; }
@@ -896,6 +970,7 @@ function hatchEventEgg(r) {   // a random event pet — or shards for one you ha
   const list = eventPetsOf(ev), id = list[Math.floor((r === undefined ? Math.random() : r) * list.length) % list.length];
   let out; if (!S.pets[id]) { S.pets[id] = { lvl: 1, shards: 0 }; if (S.deck.length < DECK_SIZE) S.deck.push(id); out = { id, fresh: true, shards: 0 }; }
   else { S.pets[id].shards += 10; out = { id, fresh: false, shards: 10 }; }
+  out.mut = maybeMutate(id, 0.1);   // 🧬
   S.hatched = (S.hatched || 0) + 1; questAdd("hatch", 1); save(); return out;
 }
 function claimEventDaily(d) {   // 🚪 Trick or Treat (Halloween) / 📅 the Advent Calendar (Christmas): once a day
@@ -991,6 +1066,7 @@ function summon(side, id) {   // side 0 = you, 1 = the enemy (or your friend onl
   if (side === 0 && !bt.online && !bt.pvp) questAdd("summon", 1);
   bt.units.push(makeUnit(side, id, side === 0 || bt.pvp ? lvlOf(id) : bt.online ? Math.max(1, Math.min(MAX_LVL, (NETS.friendLvls || {})[id] || 1)) : bt.st.enemyLvl, x, lane));
   if (side === 0 && bt.shop && bt.shop.power) bt.units[bt.units.length - 1].dmg *= 1 + bt.shop.power / 100;   // (💥 Fierce Pets, ♻️ rebirths)
+  if (side === 0 && bt.shop) applyMutations(bt.units[bt.units.length - 1], id);   // 🧬 (campaign, boss, event, Survival)
   if (side === 0 && bt.shop && bt.shop.hp) { const u = bt.units[bt.units.length - 1]; u.hp *= 1 + bt.shop.hp / 100; u.maxHp = u.hp; }   // (♻️ rebirths: tougher pets)
   return true;
 }
@@ -1058,7 +1134,7 @@ function step() {
     const reach = d.range + 8;
     if (tg && bd <= reach) attack(bt, u, d, tg);
     else if (baseDist <= reach + 30) attack(bt, u, d, null);
-    else u.x += dir * d.speed * (has(u, "haste") ? 1.3 : 1);
+    else u.x += dir * d.speed * (has(u, "haste") ? 1.3 : 1) * (u.spd || 1);
   }
   baseShoot(bt);
   bt.units = bt.units.filter((u) => u.hp > 0 || u.revived === "x");
@@ -1182,7 +1258,7 @@ function show(id) { document.querySelectorAll(".screen").forEach((s) => s.classL
 document.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => { renderMenu(); show("menu"); }));
 function refreshOwnerBtn() { const on = isOwner() && (ownerVisit || S.ownerFromGrant);   // (👑 given by the owner in the arcade: always shown)
   $("btnOwner").style.display = on && !battle ? "inline-block" : "none"; $("btnOwnerB").style.display = on ? "inline-block" : "none"; }
-let ownerFrom = "menu";
+let ownerFrom = "menu", ownMutPick = "";
 function openOwner() { ownerFrom = battle && !battle.over ? "battle" : "menu"; if (battle && !battle.over) battle.paused = true; renderOwner(); $("ownMsg").textContent = ""; show("owner"); }
 function renderOwner() {
   const btn = (act, arg, label, cls) => `<button class="small ${cls || ""}" data-oa="${act}" data-arg="${arg}">${label}</button>`;
@@ -1197,13 +1273,17 @@ function renderOwner() {
         : btn("equipcustom", id, `⭐ Equip ${PETS[id].emoji} ${PETS[id].name.replace(/[<>&"]/g, "")}`, "orange")).join("") || `<span class="d">No created pets yet — make one with 🛠️ Custom Summon.</span>`) +
     sec("🐾 Pets", btn("allpets", "", `🐾 Every pet (all ${Object.keys(PETS).length})`, "green") + btn("maxpets", "", "⭐ Max level for all my pets", "green") + btn("bestdeck", "", "🃏 Best deck") + btn("anypet", "", onOff(S.anyPet, "🐾 Summon any pet"), S.anyPet ? "green" : "")) +
     sec(`♻️ Rebirths (${rebirths()}/${MAX_REBIRTH})`, btn("rebirths", MAX_REBIRTH, "♻️ All 10 rebirths (every super egg + Prestige)", "green") + btn("rebirths", Math.min(MAX_REBIRTH, rebirths() + 1), "+1 rebirth") + btn("rebirths", 0, "Back to 0", "red")) +
+    sec("🧬 Mutations (no limit for the owner)", `<select id="ownMutPet" style="font-family:inherit;font-weight:900;border-radius:12px;padding:6px;max-width:220px">${Object.keys(S.pets).filter((id) => PETS[id]).sort((a, b) => RAR_RANK[PETS[b].rarity] - RAR_RANK[PETS[a].rarity] || PETS[a].name.localeCompare(PETS[b].name)).map((id) => `<option value="${id}" ${id === ownMutPick ? "selected" : ""}>${PETS[id].emoji} ${PETS[id].name.replace(/[<>&"]/g, "")}${mutsOf(id).length ? ` · 🧬${mutsOf(id).length}` : ""}</option>`).join("")}</select>` +
+      btn("mutall", "", `🧬 ALL ${Object.keys(MUTATIONS).length} mutations on it`, "green") + btn("mutone", "", "➕ 1 random mutation") + btn("mutclear", "", "🧹 Clear its mutations", "red")) +
     sec("🗺️ Stages", btn("stages", "", "🔓 Unlock all 30") + btn("stars", "", "⭐⭐⭐ Every stage", "green")) +
     sec("⚔️ In battle", btn("infenergy", "", onOff(S.infEnergy, "⚡ Infinite energy"), S.infEnergy ? "green" : "") + btn("win", "", "⚡ Win this battle", "green") +
       ["👹 Ogre", "🦂 Scorpion King", "🦣 Mammoth", "🗿 Magma Golem", "👾 Void Lord"].map((n, i) => btn("boss", i, `${n} on my side`, "red")).join("")) +
     sec(`🎃🎄 Events — now: ${eventNow() ? eventNow().emoji + " " + eventNow().name : "none"}`, btn("evforce", "", "📅 By the date") + btn("evforce", "halloween", "🎃 Halloween ON", "orange") + btn("evforce", "christmas", "🎄 Christmas ON", "green") + btn("evforce", "off", "🚫 Events off", "red") +
       btn("evcur", "", "🍬🎁 +500 of each", "green") + btn("evpets", "", "🎃🎄 All 8 event pets", "green")) +
     sec("🏅 Titles · 🎁 Codes · 🧹", btn("titles", "", "🏅 All 3 arcade titles", "green") + btn("codes", "", "Reset my codes") + btn("reset", "", "🔄 Start over", "red"));
+  const mp = $("ownMutPet"); if (mp) mp.onchange = () => (ownMutPick = mp.value);
   $("ownBody").querySelectorAll("[data-oa]").forEach((b) => (b.onclick = () => {
+    if ($("ownMutPet")) ownMutPick = $("ownMutPet").value;
     const msg = ownerAction(b.dataset.oa, b.dataset.arg);
     if (b.dataset.oa === "custom") return;
     if (["win", "boss"].includes(b.dataset.oa) && battle) { if (!battle.over) { battle.paused = false; showBattle(); } toast(msg); return; }
@@ -1256,7 +1336,7 @@ function renderMap() {
 function petCard(id, extra) {
   const d = PETS[id], p = S.pets[id], el = d.element ? ELEMENTS[d.element].emoji : "";
   return `<div class="card rar-${d.rarity} ${p ? "" : "locked"} ${S.deck.includes(id) ? "indeck" : ""}" data-pet="${id}"><span class="c">⚡${d.cost}</span>${p ? `<span class="lv">Lv ${p.lvl}</span>` : ""}
-    <div class="e">${p ? d.emoji : "❓"}<span style="font-size:.9rem;vertical-align:top">${p ? el : ""}</span></div><div class="n">${p ? d.name : RARITY[d.rarity].name}</div>${extra || ""}</div>`;
+    <div class="e">${p ? d.emoji : "❓"}<span style="font-size:.9rem;vertical-align:top">${p ? el : ""}</span></div><div class="n">${p ? d.name : RARITY[d.rarity].name}</div>${p && mutsOf(id).length ? `<div class="d" style="min-height:0;letter-spacing:1px" title="${mutsOf(id).map((k) => MUTATIONS[k].name).join(", ")}">🧬${mutsOf(id).map((k) => MUTATIONS[k].emoji).join("")}</div>` : ""}${extra || ""}</div>`;
 }
 // 🔎 the collection is big (524 pets): filter it
 const petFilter = { rarity: "", element: "", owned: false, text: "" };
@@ -1290,9 +1370,12 @@ function showPet(id) {
     <div class="d">⚡ ${d.cost} · ❤️ ${Math.round(d.hp * m)} · 💥 ${Math.round(d.dmg * m)} · ${d.range >= 60 ? "🏹 shoots" : "⚔️ melee"}${d.fly ? " · 🕊️ flies" : ""}</div>
     <div class="d">${full ? "⭐ MAX LEVEL" : `Level up: ${p.shards}/${shardsFor(p.lvl)} shards + 🪙 ${coinsFor(p.lvl)}`}</div>
     <div style="text-align:left;margin-top:8px;font-size:.8rem">${abilitiesOf(id).map(([l, a]) => { const A = ABILITIES[a], on = p.lvl >= l;
-      return `<div style="margin-top:4px;${on ? "" : "opacity:.55"}">${on ? "✅" : "🔒"} <b>Lv ${l}: ${A.emoji} ${A.name}</b> — ${A.desc}</div>`; }).join("")}</div>
+      return `<div style="margin-top:4px;${on ? "" : "opacity:.55"}">${on ? "✅" : "🔒"} <b>Lv ${l}: ${A.emoji} ${A.name}</b> — ${A.desc}</div>`; }).join("")}
+      <div style="margin-top:8px"><b>🧬 Mutations (${mutsOf(id).length}${mutsOf(id).length > MUT_LIMIT ? " — 👑 owner" : `/${MUT_LIMIT}`})</b>${mutsOf(id).length ? mutsOf(id).map((k) => `<div style="margin-top:3px">${MUTATIONS[k].emoji} <b>${MUTATIONS[k].name}</b> — ${MUTATIONS[k].desc}</div>`).join("") : `<div style="margin-top:3px;opacity:.7">None yet — eggs can mutate a pet, or use a 🧪 Mutation Potion.</div>`}</div></div>
     <div class="row"><button class="small ${S.deck.includes(id) ? "red" : "green"}" id="piDeck">${S.deck.includes(id) ? "Take out of deck" : "Put in deck"}</button>${full ? "" : `<button class="small orange" id="piUp">⬆️ Level up</button>`}<button class="small" id="piClose">Close</button></div>`;
   box.style.display = "block";
+  if (mutsOf(id).length < MUT_LIMIT) $("piClose").insertAdjacentHTML("beforebegin", `<button class="small" id="piMut" style="background:#00b894">🧪 Mutate (🪙 ${MUT_POTION.toLocaleString()})</button>`);
+  const mb = $("piMut"); if (mb) mb.onclick = () => { toast(buyMutation(id)); renderPets(); showPet(id); renderMenu(); };
   $("piDeck").onclick = () => { const e = toggleDeck(id); if (e) toast(e); renderPets(); showPet(id); };
   const up = $("piUp"); if (up) up.onclick = () => { const e = levelUp(id); toast(e || `⬆️ ${d.name} is now level ${S.pets[id].lvl}!`); renderPets(); showPet(id); };
   $("piClose").onclick = () => (box.style.display = "none");
@@ -1306,7 +1389,8 @@ function renderEggs() {
     const r = hatch(k, free); if (r.error) return toast(r.error);
     if (r.prestige) { $("eggShow").textContent = "🏆"; $("eggMsg").innerHTML = `<span style="color:#f9ca24">🏆 PRESTIGE!</span> Your account is MAXED OUT — every pet at Lv 10, every stage ⭐⭐⭐ (until your next rebirth).`; renderEggs(); renderMenu(); return; }
     const d = PETS[r.id]; $("eggShow").textContent = "💥"; setTimeout(() => ($("eggShow").textContent = d.emoji), 250);
-    $("eggMsg").innerHTML = `<span style="color:${RARITY[d.rarity].color}">${RARITY[d.rarity].name}!</span> ${r.fresh ? `NEW PET: ${d.emoji} ${d.name}!` : `${d.emoji} ${d.name} again — +${r.shards} shards`}`;
+    $("eggMsg").innerHTML = `<span style="color:${RARITY[d.rarity].color}">${RARITY[d.rarity].name}!</span> ${r.fresh ? `NEW PET: ${d.emoji} ${d.name}!` : `${d.emoji} ${d.name} again — +${r.shards} shards`}`
+      + (r.mut ? `<br><span style="color:#55efc4">🧬 MUTATION! ${MUTATIONS[r.mut].emoji} ${MUTATIONS[r.mut].name} — ${MUTATIONS[r.mut].desc}</span>` : "");
     renderEggs(); renderMenu();
   };
   $("eggGrid").querySelectorAll("[data-egg]").forEach((b) => (b.onclick = () => go(b.dataset.egg, false)));
