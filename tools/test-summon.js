@@ -139,14 +139,17 @@ const run = (n, max) => q(`(function(){ var i = 0; while (battle && !battle.over
 
 // ---- start ----
 reset();
-check(q('Object.keys(PETS).length') === 1048 && q('Object.keys(S.pets).length') === 4 && q('S.deck.length') === 4 && q('S.coins') === 250, 'a new player: 1048 pets (24 + 13 top-rarity + 3 👑 owner-only + 1000 elemental + 8 🎃🎄 event), 4 to start with, 🪙 250');
-check(JSON.stringify(q('RAR_ORDER')) === JSON.stringify(['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'divine', 'celestial', 'secret', 'owner']), '10 rarities: Common … ✨ Divine, 🌌 Celestial, 🤫 Secret and 👑 Owner');
+check(q('Object.keys(PETS).length') === 1050 && q('Object.keys(S.pets).length') === 4 && q('S.deck.length') === 4 && q('S.coins') === 250, 'a new player: 1050 pets (24 + 15 top-rarity + 3 👑 owner-only + 1000 elemental + 8 🎃🎄 event), 4 to start with, 🪙 250');
+check(JSON.stringify(q('RAR_ORDER')) === JSON.stringify(['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'divine', 'celestial', 'secret', 'forbidden', 'owner']), '11 rarities: Common … ✨ Divine, 🌌 Celestial, 🤫 Secret, ⛧ Forbidden and 👑 Owner');
+check(q("Object.values(PETS).filter(function (p) { return p.rarity === 'forbidden'; }).map(function (p) { return p.name; }).join()") === 'Chaos Dragon,Doom Reaper' && q('RAR_MUL.forbidden') > q('RAR_MUL.secret') && q('RAR_RANK.forbidden') > q('RAR_RANK.secret') && q('RAR_RANK.owner') > q('RAR_RANK.forbidden'), '⛧ Forbidden: 2 pets, stronger than Secret (only 👑 Owner is above)');
+check(q("EGGS.infinity.odds.forbidden") === 5 && q("EGGS.void.odds.forbidden") === 1 && q("EGGS.galaxy.odds.forbidden") === 0.5 && q("EGGS.celestial.odds.forbidden") === 0.1 && !q("EGGS.basic.odds.forbidden"), '…only from the best eggs: ♾️ Infinity 5%, 🕳️ Void 1%, 🌌 Galaxy 0.5%, 🌠 Celestial 0.1%');
+check(q("abilitiesOf('doomreaper').length") === 3 && q("abilitiesOf('chaosdragon')[2][1]") === 'titan', '…with abilities (Lv 10: 👑 Titan)');
 check(q('CREATURES.length') === 50 && q(`new Set(CREATURES.map(function(c){ return c[1]; }).concat(ANIMALS.map(function(a){ return a[1]; }))).size`) === 100, 'the 50 new creatures all look different (100 different animals in all)');
 check(q(`CREATURES.every(function(c){ return c[4] && Object.keys(c[4]).length && c[5]; })`), 'every new creature has its own signature power');
 check(q("PETS['shadow-vampire'].lifesteal") === 0.6 && q("PETS['fire-robot'].boom.dmg") > 300 && /NINE LIVES/.test(q("PETS['ice-blackcat'].desc")), '…e.g. 🧛 Blood Bite, 🤖 Self-Destruct, 🐈‍⬛ Nine Lives');
 check(q('ANIMALS.length') === 50 && q('Object.keys(ELEMENTS).length') === 10 && q("PETS['fire-cat'].name") === 'Fire Cat' && q("PETS['light-tiger'].rarity") === 'mythic' && q("PETS['fire-cat'].rarity") === 'uncommon' && q("PETS['nature-cat'].rarity") === 'common', '50 animals × 10 elements ("Fire Cat"); a ✨ Light Tiger is Mythic, a Fire Cat Uncommon, a Nature Cat Common');
 const rc = JSON.parse(q(`JSON.stringify(RAR_ORDER.map(function(r){ return Object.values(PETS).filter(function(p){ return p.rarity === r; }).length; }))`));
-check(rc[3] > rc[4] && rc[4] > rc[5] && rc[5] > rc[6] && rc[6] > rc[7] && rc[7] > rc[8] && rc[8] === 3, 'from Epic up: the rarer, the fewer (only 3 Secret pets): ' + rc.join(' / '));
+check(rc[3] > rc[4] && rc[4] > rc[5] && rc[5] > rc[6] && rc[6] > rc[7] && rc[7] > rc[8] && rc[8] === 3 && rc[9] === 2, 'from Epic up: the rarer, the fewer (3 Secret, 2 Forbidden): ' + rc.join(' / '));
 check(q(`Object.values(PETS).every(function(p){ return p.element && p.role && p.hp > 0 && p.dmg > 0 && p.cost >= 2 && p.cost <= 10; })`), 'every pet has an element, a role and sensible stats');
 check(q(`PETS['light-tiger'].hp`) > q(`PETS['fire-cat'].hp`) * 2, 'rarer pets are stronger');
 check(['common', 'rare', 'epic', 'legendary', 'mythic'].every((r) => q(`Object.values(PETS).filter(function(p){ return p.rarity === '${r}'; }).length`) > 0), 'pets of every rarity (Common → Mythic)');
@@ -159,7 +162,7 @@ reset({ coins: 100 });
 const h1 = JSON.parse(q(`JSON.stringify(hatch('basic', false, 0.99, 0))`));   // r1 0.99 → the last bucket (mythic-ish)
 check(!h1.error && q('S.coins') === 0 && q('S.hatched') === 1, '🥚 hatch an egg for 🪙 100');
 check(/You need/.test(q(`hatch('basic').error`)), 'not enough coins: no egg');
-check(q(`rollRarity(EGGS.basic.odds, 0)`) === 'common' && q(`rollRarity(EGGS.basic.odds, 0.9999)`) === 'divine' && q(`rollRarity(EGGS.golden.odds, 0)`) === 'uncommon' && q(`rollRarity(EGGS.celestial.odds, 0.9999)`) === 'secret', 'rarity odds (even a plain egg can be ✨ Divine; 🌠 Celestial Eggs can be 🤫 Secret)');
+check(q(`rollRarity(EGGS.basic.odds, 0)`) === 'common' && q(`rollRarity(EGGS.basic.odds, 0.9999)`) === 'divine' && q(`rollRarity(EGGS.golden.odds, 0)`) === 'uncommon' && q(`rollRarity(EGGS.celestial.odds, 0.998)`) === 'secret' && q(`rollRarity(EGGS.celestial.odds, 0.9999)`) === 'forbidden', 'rarity odds (even a plain egg can be ✨ Divine; 🌠 Celestial Eggs can be 🤫 Secret — or ⛧ Forbidden)');
 check(q(`Object.values(EGGS).filter(function(e){ return !e.prestige; }).every(function(e){ var t = 0; for (var k in e.odds) t += e.odds[k]; return Math.abs(t - 100) < 1e-6; })`), 'every egg\'s odds add up to 100% (14 eggs + the 🏆 Prestige Egg)');
 reset({ coins: 1000 });
 const dup = JSON.parse(q(`JSON.stringify(hatch('basic', false, 0.01, 0))`));   // a common — mouse is pool[0]
@@ -315,7 +318,7 @@ if (process.env.OWNER_CODE) {   // the real code is only checked when given: OWN
 check(/10,000/.test(q(`ownerAction('coins')`)) && q('S.coins') === 10250 && q('ownerVisit') === true, '🪙 +10,000 coins (and the 👑 button shows for this visit)');
 q(`ownerAction('infcoins'); S.coins = 0;`);
 check(!q(`hatch('cosmic').error`) && q('S.coins') === 0, '♾️ infinite coins: eggs are free');
-check(/1048/.test(q(`ownerAction('allpets')`)) && q('Object.keys(S.pets).length') === 1048, '🐾 every pet (all 1048)');
+check(/1050/.test(q(`ownerAction('allpets')`)) && q('Object.keys(S.pets).length') === 1050, '🐾 every pet (all 1050)');
 q(`ownerAction('maxpets'); ownerAction('bestdeck');`);
 check(q(`Object.values(S.pets).every(function(p){ return p.lvl === MAX_LVL; })`) && q('S.deck.length') === 6, '⭐ max level for every pet, 🃏 best deck');
 check(/every stage/.test(q(`ownerAction('stars')`)) && q('S.stage') === 30 && q('totalStars()') === 90, '⭐⭐⭐ every stage');

@@ -55,6 +55,8 @@
   #topHud.on { display: flex; }
   #toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.85); padding: 10px 18px; border-radius: 14px; font-weight: 900; z-index: 50; display: none; max-width: 90vw; text-align: center; }
   input { font-family: "Fredoka One", cursive; font-size: 1rem; padding: 8px 12px; border-radius: 14px; border: 2px solid #fff; background: rgba(255,255,255,.12); color: #fff; width: 170px; text-transform: uppercase; }
+  .rar-forbidden { border-color: #ff1744; box-shadow: 0 0 22px #ff1744, inset 0 0 18px #4a0012; background: linear-gradient(135deg, rgba(74,0,18,.55), rgba(20,0,10,.6)) !important; animation: forbid 1.6s ease-in-out infinite alternate; }
+  @keyframes forbid { from { box-shadow: 0 0 12px #ff1744, inset 0 0 10px #4a0012; } to { box-shadow: 0 0 30px #ff1744, inset 0 0 22px #8e0038; } }
   .rar-common { border-color: #b2bec3; } .rar-rare { border-color: #48dbfb; } .rar-epic { border-color: #a55eea; } .rar-legendary { border-color: #feca57; } .rar-owner { border-color: #f9ca24; box-shadow: 0 0 22px #f9ca24, 0 0 40px #e67e22; background: linear-gradient(135deg, rgba(249,202,36,.3), rgba(230,126,34,.3)) !important; } .rar-uncommon { border-color: #55efc4; } .rar-divine { border-color: #fff3b0; box-shadow: 0 0 16px #fff3b0; } .rar-celestial { border-color: #74b9ff; box-shadow: 0 0 18px #74b9ff, inset 0 0 12px #6c5ce7; } .rar-secret { border-color: #fd79a8; box-shadow: 0 0 20px #fd79a8, 0 0 34px #a29bfe; background: linear-gradient(135deg, rgba(253,121,168,.25), rgba(108,92,231,.3)) !important; } .rar-mythic { border-color: #ff6b6b; box-shadow: 0 0 14px #ff6b6b; }
   #result { background: rgba(10,5,25,.92); justify-content: center; }
   #eggShow { font-size: 5rem; margin: 10px; transition: transform .3s; }
@@ -215,6 +217,7 @@ const RARITY = {   // (in order, rarest last)
   divine:    { name: "Divine",    color: "#fff3b0", shards: 10 },
   celestial: { name: "Celestial", color: "#74b9ff", shards: 10 },
   secret:    { name: "Secret",    color: "#fd79a8", shards: 10 },
+  forbidden: { name: "⛧ Forbidden", color: "#ff1744", shards: 10 },   // the rarest of all (only the very best eggs)
   owner:     { name: "👑 Owner",  color: "#f9ca24", shards: 10 },   // (never from eggs: only the owner has these)
 };
 const PETS = {
@@ -258,6 +261,9 @@ const PETS = {
   danielsummoner: { name: "Daniel the Summoner", emoji: "🧙‍♂️", rarity: "owner", ownerOnly: true, cost: 10, hp: 15000, dmg: 160, range: 180, speed: 0.9, rate: 36, splash: 70, aura: 0.5, summon: { id: "@legendary", every: 240 }, desc: "👑 OWNER ONLY — calls a random LEGENDARY pet to fight for you every 4 s, and +50% damage to friends." },
   royalguardian:  { name: "Royal Guardian",      emoji: "⚜️", rarity: "owner", ownerOnly: true, cost: 10, hp: 40000, dmg: 120, range: 60, speed: 0.6, rate: 45, shield: 0.7, heal: 300, splash: 80, desc: "👑 OWNER ONLY — almost unbreakable (blocks 70%) and heals every friend near it." },
   infinitybeast:  { name: "Infinity Beast",      emoji: "♾️", rarity: "owner", ownerOnly: true, cost: 10, hp: 18000, dmg: 260, range: 40, speed: 1.4, rate: 34, splash: 100, lifesteal: 0.5, revives: 3, desc: "👑 OWNER ONLY — smashes everything and comes back to life THREE times." },
+  // ⛧ FORBIDDEN — never meant to be summoned…
+  chaosdragon: { name: "Chaos Dragon", emoji: "🐲", rarity: "forbidden", cost: 10, hp: 20000, dmg: 260, range: 180, speed: 1.0, rate: 36, fly: true, splash: 130, lifesteal: 0.3, poison: 80, desc: "⛧ FORBIDDEN — chaos fire from the sky: splashes whole armies, poisons them and heals from it." },
+  doomreaper:  { name: "Doom Reaper",  emoji: "💀", rarity: "forbidden", cost: 10, hp: 17000, dmg: 340, range: 45,  speed: 1.4, rate: 32, splash: 110, lifesteal: 0.5, revives: 2, charge: 3, desc: "⛧ FORBIDDEN — a 3× first strike, steals half the damage it does as health, and comes back TWICE." },
   arcadeking: { name: "Arcade King",     emoji: "👑", rarity: "secret", cost: 10, hp: 12000, dmg: 150, range: 120, speed: 1.0, rate: 36, splash: 80, aura: 0.5, heal: 100, summon: { id: "pup", every: 180 }, desc: "🤫 Rules the arcade: +50% damage to friends, heals them, and calls pups." },
   kraken:   { name: "Cosmic Kraken", emoji: "🦑", rarity: "mythic",   cost: 10, hp: 2500, dmg: 60, range: 140, speed: 0.7, rate: 52, splash: 80, summon: { id: "inkling", every: 300 }, desc: "Smashes groups and calls 🐙 inklings every 5 s." },
 };
@@ -365,8 +371,8 @@ const CREATURES = [
   ["Coral", "🪸", "healer", 3, { heal: 30, shield: 0.3 }, "REEF: tough, and heals its friends."],
 ];
 const RAR_ORDER = Object.keys(RARITY);   // common … secret
-const RAR_MUL = { common: 1, uncommon: 1.15, rare: 1.35, epic: 1.8, legendary: 2.6, mythic: 3.6, divine: 4.8, celestial: 6.2, secret: 8, owner: 12 };
-const RAR_RANK = { common: 0, uncommon: 0, rare: 1, epic: 2, legendary: 3, mythic: 4, divine: 5, celestial: 6, secret: 7, owner: 8 };   // (energy cost bumps, world pools)
+const RAR_MUL = { common: 1, uncommon: 1.15, rare: 1.35, epic: 1.8, legendary: 2.6, mythic: 3.6, divine: 4.8, celestial: 6.2, secret: 8, forbidden: 10, owner: 12 };
+const RAR_RANK = { common: 0, uncommon: 0, rare: 1, epic: 2, legendary: 3, mythic: 4, divine: 5, celestial: 6, secret: 7, forbidden: 8, owner: 9 };   // (energy cost bumps, world pools)
 const GEN_RARITY = ["common", "uncommon", "rare", "epic", "legendary", "mythic"];   // score 0–5 → the 1000 element pets
 for (const [aname, emoji, role, tier] of ANIMALS) for (const [ek, el] of Object.entries(ELEMENTS)) {
   // rarity: the animal's tier + the element's rank (Nature/Water/Wind/Earth 0, Fire/Ice/Storm/Toxic 1, Light/Shadow 2)
@@ -393,7 +399,7 @@ for (const [cname, emoji, role, tier, sig, sigText] of CREATURES) for (const [ek
 const ORIG_ELEMENT = { mouse: "wind", bunny: "nature", bee: "toxic", frog: "water", snail: "earth", bird: "wind", fox: "fire", owl: "shadow", snake: "toxic", turtle: "earth", bat: "shadow", penguin: "ice",
   wolf: "storm", unicorn: "light", scorpion: "toxic", octopus: "water", eagle: "storm", puffer: "water", dragon: "fire", lion: "light", trex: "earth", whale: "water", phoenix: "fire", kraken: "shadow",
   sunspirit: "fire", moonspirit: "ice", rainbow: "light", angel: "light", crystal: "earth", volcanot: "fire", starsprite: "light", comet: "storm", planeteater: "shadow", galaxywhale: "water",
-  watcher: "shadow", voidmaw: "shadow", arcadeking: "light", danielsummoner: "light", royalguardian: "earth", infinitybeast: "shadow" };
+  watcher: "shadow", voidmaw: "shadow", chaosdragon: "fire", doomreaper: "shadow", arcadeking: "light", danielsummoner: "light", royalguardian: "earth", infinitybeast: "shadow" };
 for (const [id, el] of Object.entries(ORIG_ELEMENT)) {
   const d = PETS[id]; d.element = el;
   d.role = d.heal ? "healer" : d.shield ? "tank" : d.fly && d.range < 60 ? "flyer" : d.range >= 60 ? "shooter" : d.speed >= 1.7 ? "runner" : "fighter";
@@ -432,7 +438,7 @@ const ABILITIES = {
   thunder: { emoji: "🌩️", name: "Thunder Call",    desc: "ULTIMATE: lightning hits the strongest enemy every 5 s.", ult: true },
   titan:   { emoji: "👑", name: "Titan",           desc: "ULTIMATE: Giant Form AND Double Strike!", ult: true },
 };
-const ULTIMATE = { common: "giant", uncommon: "giant", rare: "double", epic: "revive", legendary: "thunder", mythic: "titan", divine: "titan", celestial: "titan", secret: "titan", owner: "titan" };
+const ULTIMATE = { common: "giant", uncommon: "giant", rare: "double", epic: "revive", legendary: "thunder", mythic: "titan", divine: "titan", celestial: "titan", secret: "titan", forbidden: "titan", owner: "titan" };
 const ABILITY_LEVELS = [3, 6, 10];
 function abilitiesOf(id) {   // → [[unlock level, ability id], …]
   const d = PETS[id]; if (!d || !d.element) return [];
@@ -469,7 +475,7 @@ const EGGS = {   // odds in %, they add up to 100
   basic:     { name: "Egg",            emoji: "🥚", cost: 100,  odds: { common: 40, uncommon: 26, rare: 23, epic: 8.5, legendary: 2.2, mythic: 0.27, divine: 0.03 } },
   golden:    { name: "Golden Egg",     emoji: "🌟", cost: 450,  odds: { uncommon: 10, rare: 44, epic: 31, legendary: 12.5, mythic: 2.2, divine: 0.27, celestial: 0.03 } },
   cosmic:    { name: "Cosmic Egg",     emoji: "🔮", cost: 1500, odds: { epic: 40, legendary: 45, mythic: 12, divine: 2.5, celestial: 0.45, secret: 0.05 } },
-  celestial: { name: "Celestial Egg",  emoji: "🌠", cost: 5000, odds: { mythic: 55, divine: 33, celestial: 10, secret: 2 } },
+  celestial: { name: "Celestial Egg",  emoji: "🌠", cost: 5000, odds: { mythic: 55, divine: 33, celestial: 10, secret: 1.9, forbidden: 0.1 } },
   // ♻️ SUPER EGGS: each rebirth unlocks the next one (Rebirth 1 → Reborn Egg … Rebirth 10 → Infinity Egg)
   reborn:   { name: "Reborn Egg",   emoji: "🐣", cost: 2000,  rebirth: 1,  odds: { legendary: 55, mythic: 35, divine: 9, celestial: 1 } },
   phoenix:  { name: "Phoenix Egg",  emoji: "🔥", cost: 3000,  rebirth: 2,  odds: { legendary: 40, mythic: 42, divine: 15, celestial: 3 } },
@@ -478,9 +484,9 @@ const EGGS = {   // odds in %, they add up to 100
   diamond:  { name: "Diamond Egg",  emoji: "💎", cost: 8000,  rebirth: 5,  odds: { mythic: 35, divine: 45, celestial: 18, secret: 2 } },
   moon:     { name: "Moon Egg",     emoji: "🌙", cost: 10000, rebirth: 6,  odds: { mythic: 20, divine: 50, celestial: 26, secret: 4 } },
   sun:      { name: "Sun Egg",      emoji: "☀️", cost: 13000, rebirth: 7,  odds: { divine: 55, celestial: 38, secret: 7 } },
-  galaxy:   { name: "Galaxy Egg",   emoji: "🌌", cost: 16000, rebirth: 8,  odds: { divine: 40, celestial: 48, secret: 12 } },
-  void:     { name: "Void Egg",     emoji: "🕳️", cost: 20000, rebirth: 9,  odds: { divine: 25, celestial: 55, secret: 20 } },
-  infinity: { name: "Infinity Egg", emoji: "♾️", cost: 25000, rebirth: 10, odds: { celestial: 60, secret: 40 } },
+  galaxy:   { name: "Galaxy Egg",   emoji: "🌌", cost: 16000, rebirth: 8,  odds: { divine: 40, celestial: 48, secret: 11.5, forbidden: 0.5 } },
+  void:     { name: "Void Egg",     emoji: "🕳️", cost: 20000, rebirth: 9,  odds: { divine: 25, celestial: 55, secret: 19, forbidden: 1 } },
+  infinity: { name: "Infinity Egg", emoji: "♾️", cost: 25000, rebirth: 10, odds: { celestial: 57, secret: 38, forbidden: 5 } },
   // 🏆 the PRESTIGE EGG (Rebirth 10): maxes out your whole account — but only until your next rebirth. One per rebirth.
   prestige: { name: "Prestige Egg", emoji: "🏆", cost: 50000, rebirth: 10, prestige: true, odds: {} },
 };
