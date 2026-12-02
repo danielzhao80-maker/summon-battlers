@@ -279,7 +279,7 @@ q(`var hs = makeUnit(0, 'wind-cat', 3, 300, 1); battle.units = [hs]; var x0 = hs
 check(Math.abs(q('__hs') / q('__nh') - 1.3) < 1e-6, '🌪️ Haste: 30% faster');
 q('battle = null;');
 // enemy worlds use the new pets too
-check(q(`WORLDS.every(function(w){ return w.pool.some(function(id){ return PETS[id].gen; }); })`), 'every world also sends new elemental pets');
+check(q(`WORLDS.slice(0, 5).every(function(w){ return w.pool.some(function(id){ return PETS[id].gen; }); })`), 'the first 5 worlds also send new elemental pets');
 // collection filters
 reset(); q(`S.pets['fire-cat'] = { lvl: 1, shards: 0 }; petFilter.rarity = 'uncommon'; petFilter.element = 'fire'; petFilter.owned = false; petFilter.text = ''; window.__f1 = filteredPets().length; petFilter.owned = true; window.__f2 = filteredPets(); petFilter.rarity = ''; petFilter.element = ''; petFilter.owned = false; petFilter.text = 'fire c'; window.__f3 = filteredPets(); petFilter.text = '';`);
 check(q('__f1') > 5 && JSON.stringify(q('__f2')) === JSON.stringify(['fox', 'fire-cat']) === false && q('__f2').includes('fire-cat') && q('__f3').length === 1, '🔎 filter by rarity, element, mine only, and search');
@@ -334,7 +334,7 @@ check(!q(`hatch('cosmic').error`) && q('S.coins') === 0, '♾️ infinite coins:
 check(/1081/.test(q(`ownerAction('allpets')`)) && q('Object.keys(S.pets).length') === 1081, '🐾 every pet (all 1081)');
 q(`ownerAction('maxpets'); ownerAction('bestdeck');`);
 check(q(`Object.values(S.pets).every(function(p){ return p.lvl === MAX_LVL; })`) && q('S.deck.length') === 6, '⭐ max level for every pet, 🃏 best deck');
-check(/every stage/.test(q(`ownerAction('stars')`)) && q('S.stage') === 30 && q('totalStars()') === 90, '⭐⭐⭐ every stage');
+check(/every stage/.test(q(`ownerAction('stars')`)) && q('S.stage') === 66 && q('totalStars()') === 198, '⭐⭐⭐ every stage (all 66)');
 q(`ownerAction('infenergy'); ownerAction('anypet'); startStage(30); battle.energy[0] = 0; step();`);
 check(q('battle.energy[0]') === 10 && q(`summon(0, 'light-tiger')`) && q(`summon(0, 'fire-robot')`), '⚡ infinite energy, and summon ANY pet you own');
 check(/fights for YOU/.test(q(`ownerAction('boss', '4')`)) && q(`battle.units.some(function(u){ return u.id === 'voidlord' && u.side === 0; })`), '👾 a boss on your side');
@@ -491,7 +491,7 @@ reset({ rebirths: 9, rebirthCycle: 9, stage: 30, stars: { 30: 1 }, coins: 0 });
 check(/REBIRTH 10/.test(q('doRebirth()')) && q('rebirths()') === 10, '♻️ Rebirth 10');
 q('S.coins = 60000;');
 check(q("hatch('prestige').prestige") === true && q('S.coins') === 10000, '🏆 the Prestige Egg (🪙 50,000)…');
-check(q("Object.keys(PETS).filter(function (id) { return !PETS[id].ownerOnly; }).every(function (id) { return S.pets[id] && S.pets[id].lvl === 10; })") && q('S.stage') === 30 && q('totalStars()') === 90 && q('S.prestigeMax'), '…MAXES OUT the account: every pet Lv 10, every stage ⭐⭐⭐');
+check(q("Object.keys(PETS).filter(function (id) { return !PETS[id].ownerOnly; }).every(function (id) { return S.pets[id] && S.pets[id].lvl === 10; })") && q('S.stage') === 66 && q('totalStars()') === 198 && q('S.prestigeMax') && q('S.prestigeEver'), '…MAXES OUT the account: every pet Lv 10, all 66 stages ⭐⭐⭐');
 q('S.coins = 60000;'); check(/already hatched/.test(q("hatch('prestige').error")), 'one Prestige Egg per rebirth');
 check(/REBIRTH 10/.test(q('doRebirth()')) && q('rebirths()') === 10 && q('S.stage') === 1 && q("S.pets['fire-dog'] ? S.pets['fire-dog'].lvl : 1") === 1 && !q('S.prestigeMax'), '…it lasts only until the next rebirth (still 10 rebirths, levels back to 1)');
 q('S.coins = 60000;'); check(q("hatch('prestige').prestige") === true, '…which gives a new Prestige Egg');
@@ -528,6 +528,31 @@ check(/mutallpets/.test(q("document.getElementById('ownBody').innerHTML")), '…
 check(/cleared/.test(q("ownerAction('mutclear', 'mouse')")) && q("mutsOf('mouse').length") === 0, '…and clear them');
 q("S.pets.mouse.muts = ['mighty'];"); q('showPet("mouse"); renderPets();');
 check(/Mighty/.test(q("document.getElementById('petInfo').innerHTML")) && /🧬💪/.test(q("document.getElementById('petGrid').innerHTML")), 'mutations show on the pet card and in its info');
+
+// ---- ♻️ 🏆 the new worlds ----
+reset();
+check(q('WORLDS.length') === 11 && q('TOTAL_STAGES') === 66 && q("WORLDS.slice(5).every(function (w) { return EXTRA[w.boss] && EXTRA[w.boss].boss && w.pool.length === 6 && w.pool.every(function (id) { return !!PETS[id]; }); })"), '6 new worlds (66 stages), each with 6 strong enemy pets and its own boss');
+check(q("WORLDS.slice(5, 10).map(function (w) { return w.rebirth; }).join()") === '1,3,5,7,10' && q('WORLDS[10].prestige') === true, '…opened by Rebirth 1, 3, 5, 7, 10 — and the 🏆 Prestige Palace by a Prestige Egg');
+q('S.stage = 31; S.stars[30] = 3;');
+check(/Rebirth 1/.test(q('startStage(31)')) && !q('stagePlayable(31)'), "world 6 is locked before your first rebirth");
+q('S.rebirths = 1;');
+check(q('startStage(31)') === null && q('battle.st.worldDef.name') === 'Crystal Caves', '♻️ Rebirth 1: 💎 Crystal Caves opens');
+check(q('battle.st.elite') > 1 && q('battle.st.enemyLvl') <= 10, '…its enemies are tougher (and never above level 10)');
+q('battle.energy[1] = 10; summon(1, battle.st.deck[0]);');
+const e1 = q('battle.units[battle.units.length - 1]'), e0 = q('makeUnit(1, battle.st.deck[0], battle.st.enemyLvl, 0, 0)');
+check(Math.abs(e1.maxHp - e0.maxHp * q('eliteMul(31)')) < 1e-6, '…every enemy there gets the extra toughness');
+q('battle.base[1] = 0; step();');
+check(q('S.stage') === 32 && q('S.stars[31]') > 0, 'beat stage 31: on to 32');
+q('battle = null; S.stage = 37;');
+check(/Rebirth 3/.test(q('startStage(37)')), '☁️ Sky Kingdom needs Rebirth 3');
+q('S.rebirths = 10; S.stage = 61;');
+check(/Prestige Egg/.test(q('startStage(61)')), '🏆 the Prestige Palace needs a Prestige Egg');
+q('S.prestigeEver = true;'); check(q('startStage(61)') === null && q('battle.st.worldDef.prestige') === true, '…then it opens');
+q('battle.base[1] = 0; step();'); q('battle = null; renderMap(); renderMenu();');
+check(/Prestige Palace/.test(q("document.getElementById('worlds').innerHTML")) && String(q("document.getElementById('stageMax').textContent")) === '66', 'the map shows all 11 worlds; the menu counts 66 open stages');
+reset(); q('renderMap(); renderMenu();');
+check(/Opens at Rebirth 1/.test(q("document.getElementById('worlds').innerHTML")) && String(q("document.getElementById('stageMax').textContent")) === '30', '…and the locked ones say what opens them');
+reset({ owner: true }); check(/Every world open/.test(q("ownerAction('worlds')")) && q('stagePlayable(66)'), '👑 owner: open every world');
 
 // ---- ⚔️ PvP (same screen) ----
 reset(); q(`S.pets['fire-tiger'] = { lvl: 5, shards: 0 };`);

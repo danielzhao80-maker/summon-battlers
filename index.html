@@ -86,7 +86,7 @@
   <h1>🐾 Summon Battlers</h1>
   <div class="sub">Summon your pets and battle! Collect pets from eggs, build your deck of 6, and smash the enemy base.</div>
   <div id="evBanner"><span id="evBannerText"></span><div class="row" style="margin:6px 0 0"><button class="orange" id="btnEvent">🎉 Open the event</button></div></div>
-  <div class="row"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">🗺️ Stage <b id="stageN">1</b>/30</span><span class="pill">⭐ <b id="starsN">0</b></span><span class="pill">🐾 <b id="petsN">0</b>/<b id="petsMax">1024</b></span></div>
+  <div class="row"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">🗺️ Stage <b id="stageN">1</b>/<b id="stageMax">30</b></span><span class="pill">⭐ <b id="starsN">0</b></span><span class="pill">🐾 <b id="petsN">0</b>/<b id="petsMax">1024</b></span></div>
   <div class="row">
     <button class="green" id="btnPlay">⚔️ Play</button>
     <button class="orange" id="btnOnline">📱 PvP — 2 devices</button>
@@ -104,7 +104,8 @@
 
 <!-- 🗺️ campaign -->
 <div class="screen" id="map" style="background:linear-gradient(180deg,#2d3561,#1b1035)">
-  <h2>🗺️ Campaign — 5 worlds, 30 stages</h2>
+  <h2>🗺️ Campaign — 11 worlds, 66 stages</h2>
+  <div class="sub">Beat stage 30 to ♻️ rebirth. Worlds 6–10 open with rebirths, and the 🏆 Prestige Palace with a Prestige Egg.</div>
   <div class="sub">Every 6th stage is a 👹 boss. Win with more base left for more ⭐.</div>
   <div id="worlds"></div>
   <div class="row"><button class="small" data-back>⬅ Back</button></div>
@@ -291,6 +292,13 @@ const EXTRA = {
   magma:   { name: "Magma Golem",    emoji: "🗿", boss: true, hp: 3100, dmg: 55, range: 36, speed: 0.45, rate: 60, splash: 70, boom: { dmg: 400, r: 120 } },
   pumpkinking: { name: "Pumpkin King",  emoji: "🎃", boss: true, hp: 5000, dmg: 60, range: 40, speed: 0.5, rate: 55, splash: 80, poison: 25, summon: { id: "bat", every: 240 } },
   snowking:    { name: "Snow Monster",  emoji: "☃️", boss: true, hp: 5000, dmg: 55, range: 40, speed: 0.45, rate: 55, splash: 80, freeze: 20, summon: { id: "penguin", every: 240 } },
+  // ♻️ 🏆 the bosses of the rebirth and prestige worlds
+  crystalqueen: { name: "Crystal Queen",    emoji: "💠", boss: true, hp: 5000,  dmg: 70,  range: 150, speed: 0.5, rate: 50, splash: 90,  freeze: 30, shield: 0.3 },
+  stormtitan:   { name: "Storm Titan",      emoji: "⛈️", boss: true, hp: 5500,  dmg: 75,  range: 140, speed: 0.6, rate: 48, splash: 100, fly: true },
+  abysslord:    { name: "Abyss Lord",       emoji: "🌑", boss: true, hp: 6500,  dmg: 80,  range: 40,  speed: 0.5, rate: 52, splash: 100, lifesteal: 0.4, summon: { id: "inkling", every: 240 } },
+  candyking:    { name: "Candy King",       emoji: "🍭", boss: true, hp: 6000,  dmg: 70,  range: 130, speed: 0.5, rate: 50, splash: 90,  heal: 100 },
+  riftbeast:    { name: "Rift Beast",       emoji: "🌠", boss: true, hp: 8000,  dmg: 90,  range: 160, speed: 0.6, rate: 46, splash: 120, freeze: 40, fly: true },
+  prestigeemperor: { name: "Prestige Emperor", emoji: "🤴", boss: true, hp: 10000, dmg: 110, range: 150, speed: 0.5, rate: 44, splash: 140, aura: 0.5, revives: 1, summon: { id: "@secret", every: 360 } },
   voidlord:{ name: "Void Lord",      emoji: "👾", boss: true, hp: 4200, dmg: 62, range: 150, speed: 0.5, rate: 55, fly: true, splash: 80, summon: { id: "inkling", every: 240 } },
 };
 // ---- ✨ 500 MORE PETS: 50 animals × 10 elements ("🔥 Fire Fox"). The animal sets the ROLE, the element adds a
@@ -520,11 +528,27 @@ WORLDS.forEach((w, i) => {
   const extra = Object.keys(PETS).filter((id) => PETS[id].gen && WORLD_ELEMENTS[i].includes(PETS[id].element) && RAR_RANK[PETS[id].rarity] <= i && RAR_RANK[PETS[id].rarity] >= Math.max(0, i - 1));
   for (let k = 0; k < 6 && extra.length; k++) w.pool.push(extra[(k * 7 + i * 3) % extra.length]);
 });
-function stageInfo(n) {   // stage 1–30: its world, the enemy's level and deck, its base, and whether it's a boss
+// ---- ♻️ 🏆 MORE WORLDS: each opens with rebirths (and the last with the 🏆 Prestige Egg). Their enemies are the rarest pets,
+// and they get tougher every stage (eliteMul). The 30 first stages stay the campaign you need to beat to rebirth.
+WORLDS.push(
+  { name: "Crystal Caves",   emoji: "💎", rebirth: 1,  sky: ["#1e3c72", "#74ebd5"], ground: "#5f9ea0", pool: ["crystal", "sunspirit", "angel", "unicorn", "phoenix", "whale"], boss: "crystalqueen" },
+  { name: "Sky Kingdom",     emoji: "☁️", rebirth: 3,  sky: ["#4facfe", "#e0f7ff"], ground: "#f5f6fa", pool: ["angel", "phoenix", "starsprite", "comet", "eagle", "dragon"], boss: "stormtitan" },
+  { name: "Haunted Abyss",   emoji: "👻", rebirth: 5,  sky: ["#0f0c29", "#302b63"], ground: "#24243e", pool: ["watcher", "moonspirit", "kraken", "bat", "owl", "octopus"], boss: "abysslord" },
+  { name: "Candy Land",      emoji: "🍭", rebirth: 7,  sky: ["#ff9a9e", "#fecfef"], ground: "#f8a5c2", pool: ["rainbow", "unicorn", "arcadeking", "starsprite", "comet", "sunspirit"], boss: "candyking" },
+  { name: "Cosmic Rift",     emoji: "🌠", rebirth: 10, sky: ["#000000", "#4a00e0"], ground: "#2c003e", pool: ["chaosdragon", "blackstar", "cursedeye", "comet", "dragon", "phoenix"], boss: "riftbeast" },
+  { name: "Prestige Palace", emoji: "🏆", prestige: true, sky: ["#f7971e", "#ffd200"], ground: "#b8860b", pool: ["chaosoni", "chaosjoker", "bigbang", "plagueswarm", "mutanthelix", "archangel"], boss: "prestigeemperor" },
+);
+const TOTAL_STAGES = WORLDS.length * 6;
+const prestigeEver = () => !!(S.prestigeEver || S.prestigeCycle !== undefined);
+function worldOpen(w) { const wd = WORLDS[w]; return !!wd && (wd.prestige ? prestigeEver() : rebirths() >= (wd.rebirth || 0)); }
+const worldLockText = (w) => (WORLDS[w].prestige ? "🏆 Hatch a Prestige Egg to open it" : `♻️ Opens at Rebirth ${WORLDS[w].rebirth}`);
+const stagePlayable = (n) => n >= 1 && n <= TOTAL_STAGES && n <= S.stage && worldOpen(Math.floor((n - 1) / 6));
+const eliteMul = (n) => (n > STAGES ? 1 + 0.05 * (n - STAGES) : 1);   // (the new worlds' enemies get tougher every stage)
+function stageInfo(n) {   // stage 1–66: its world, the enemy's level and deck, its base, and whether it's a boss
   const w = Math.floor((n - 1) / 6), wd = WORLDS[w], boss = n % 6 === 0;
-  return { n, world: w, worldDef: wd, boss, bossId: boss ? wd.boss : null, enemyLvl: 1 + Math.floor((n - 1) / 3.5), deck: wd.pool.slice(),
+  return { n, world: w, worldDef: wd, boss, bossId: boss ? wd.boss : null, enemyLvl: Math.min(MAX_LVL, 1 + Math.floor((n - 1) / 3.5)), deck: wd.pool.filter((id) => PETS[id]), elite: eliteMul(n),
            baseHp: Math.round(700 * (1 + 0.12 * (n - 1)) * (boss ? 1 : 1)), coins: 30 + 12 * n + (boss ? 100 : 0),
-           aiSlow: 1.35 - 0.012 * (n - 1) };   // early enemies get ⚡ more slowly
+           aiSlow: Math.max(0.8, 1.35 - 0.012 * (n - 1)) };   // early enemies get ⚡ more slowly
 }
 
 // ---- eggs ----------------------------------------------------------------------------------------------------
@@ -571,8 +595,8 @@ function hatchPrestige() {   // 🏆 every pet at max level, every stage ⭐⭐�
   if (!canSpend(EGGS.prestige.cost)) return { error: `You need 🪙 ${EGGS.prestige.cost.toLocaleString()}.` };
   spend(EGGS.prestige.cost);
   for (const id of Object.keys(PETS)) if (!PETS[id].ownerOnly) S.pets[id] = Object.assign(S.pets[id] || { shards: 0 }, { lvl: MAX_LVL });   // (🧬 mutations kept)
-  S.stage = STAGES; for (let n = 1; n <= STAGES; n++) S.stars[n] = 3;
-  S.prestigeCycle = S.rebirthCycle | 0; S.prestigeMax = true; S.hatched = (S.hatched || 0) + 1;
+  S.stage = TOTAL_STAGES; for (let n = 1; n <= TOTAL_STAGES; n++) S.stars[n] = 3;
+  S.prestigeCycle = S.rebirthCycle | 0; S.prestigeMax = true; S.prestigeEver = true; S.hatched = (S.hatched || 0) + 1;
   save(); return { prestige: true };
 }
 // ---- 🧬 MUTATIONS: a hatched pet can MUTATE (the better the egg, the better the chance). Most mutations give the pet an
@@ -778,8 +802,9 @@ function ownerAction(act, arg) {
     S.deck = Object.keys(S.pets).sort((a, b) => (PETS[b].hp * PETS[b].dmg * lvlMul(lvlOf(b))) - (PETS[a].hp * PETS[a].dmg * lvlMul(lvlOf(a)))).slice(0, DECK_SIZE); save();
     return `🃏 Best deck: ${S.deck.map((id) => PETS[id].emoji).join(" ")}`;
   }
-  if (act === "stages") { S.stage = STAGES; save(); return `🗺️ All ${STAGES} stages unlocked`; }
-  if (act === "stars") { S.stage = STAGES; for (let n = 1; n <= STAGES; n++) S.stars[n] = 3; save(); return "⭐⭐⭐ on every stage"; }
+  if (act === "stages") { S.stage = TOTAL_STAGES; save(); return `🗺️ All ${TOTAL_STAGES} stages unlocked (the new worlds still need their ♻️ rebirths / 🏆 Prestige)`; }
+  if (act === "stars") { S.stage = TOTAL_STAGES; for (let n = 1; n <= TOTAL_STAGES; n++) S.stars[n] = 3; save(); return "⭐⭐⭐ on every stage"; }
+  if (act === "worlds") { S.rebirths = MAX_REBIRTH; S.prestigeEver = true; S.stage = TOTAL_STAGES; save(); return `🗺️ Every world open — all ${WORLDS.length} worlds, ${TOTAL_STAGES} stages`; }
   if (act === "infenergy") { S.infEnergy = !S.infEnergy; save(); return S.infEnergy ? "⚡ Infinite energy ON — summon as much as you like!" : "⚡ Infinite energy off"; }
   if (act === "anypet") { S.anyPet = !S.anyPet; save(); return S.anyPet ? "🐾 You can summon ANY pet you own in battle (not just your deck)" : "🐾 Back to your deck of 6"; }
   if (act === "win") { if (!battle || battle.over) return "Start a battle first."; battle.base[1] = 0; step(); return "⚡ You won!"; }
@@ -1050,7 +1075,9 @@ function renderEvent() {
   renderEventDecor();
 }
 function startStage(n, rnd) {
-  const st = stageInfo(n); if (n > S.stage) return "That stage is locked — beat the one before it.";
+  if (n > TOTAL_STAGES || n < 1) return "No such stage.";
+  const st = stageInfo(n); if (!worldOpen(st.world)) return `🔒 ${st.worldDef.emoji} ${st.worldDef.name}: ${worldLockText(st.world)}.`;
+  if (n > S.stage) return "That stage is locked — beat the one before it.";
   rnd = rnd || Math.random;
   battle = { st, rnd, frame: 0, units: [], shots: [], fx: [], texts: [], over: false, energy: [5, 5], tick: [0, 0],
              base: [Math.round(1000 * (1 + 0.08 * (totalStars() / 10))), st.baseHp], baseMax: [0, st.baseHp], aiWait: 120, bossOut: false };
@@ -1072,6 +1099,7 @@ function summon(side, id) {   // side 0 = you, 1 = the enemy (or your friend onl
   bt.units.push(makeUnit(side, id, side === 0 || bt.pvp ? lvlOf(id) : bt.online ? Math.max(1, Math.min(MAX_LVL, (NETS.friendLvls || {})[id] || 1)) : bt.st.enemyLvl, x, lane));
   if (side === 0 && bt.shop && bt.shop.power) bt.units[bt.units.length - 1].dmg *= 1 + bt.shop.power / 100;   // (💥 Fierce Pets, ♻️ rebirths)
   if (side === 0 && bt.shop) applyMutations(bt.units[bt.units.length - 1], id);   // 🧬 (campaign, boss, event, Survival)
+  if (side === 1 && !bt.online && !bt.pvp && bt.st.elite > 1) { const u = bt.units[bt.units.length - 1]; u.hp *= bt.st.elite; u.maxHp = u.hp; u.dmg *= bt.st.elite; }   // (♻️ the new worlds)
   if (side === 0 && bt.shop && bt.shop.hp) { const u = bt.units[bt.units.length - 1]; u.hp *= 1 + bt.shop.hp / 100; u.maxHp = u.hp; }   // (♻️ rebirths: tougher pets)
   return true;
 }
@@ -1103,6 +1131,7 @@ function step() {
   for (const s of [0, 1]) if ((bt.tick[s] += dbl * (s === 0 && bt.shop ? 1 + bt.shop.swift / 100 : 1)) >= ENERGY_EVERY * (s ? bt.st.aiSlow : 1)) { bt.tick[s] = 0; bt.energy[s] = Math.min(MAX_ENERGY, bt.energy[s] + 1); }
   // 🤖 the enemy: the boss comes out first on a boss stage, then it summons what it can afford (with a little wait)
   if (bt.st.boss && !bt.bossOut && bt.frame > 90) { bt.bossOut = true; bt.units.push(makeUnit(1, bt.st.bossId, 1 + Math.floor(bt.st.n / 12), BASE_X[1] - 50, 1));
+    if (bt.st.elite > 1) { const b = bt.units[bt.units.length - 1]; b.hp *= bt.st.elite; b.maxHp = b.hp; b.dmg *= bt.st.elite; }
     if (bt.st.bossScale) { const b = bt.units[bt.units.length - 1]; b.hp *= bt.st.bossScale; b.maxHp = b.hp; b.dmg *= Math.max(0.4, bt.st.bossScale); if (bt.st.n < 18) b.summonCd = Infinity; }   // 🎃 🎄 the event boss grows with you (its helpers come from stage 18)
     bt.texts.push({ x: 800, y: 200, t: 120, text: `👹 ${def(bt.st.bossId).name} appears!` }); }
   if (!bt.online && --bt.aiWait <= 0) {
@@ -1237,7 +1266,7 @@ function endBattle(giveUp) {
     let coins = shopCoins(bt, bt.st.coins + (first ? 50 : 0) + (better && stars === 3 ? 60 : 0));
     S.coins += coins; S.wins = (S.wins || 0) + 1; questAdd("win", 1); if (bt.st.boss) questAdd("boss", 1);
     if (better) S.stars[n] = stars;
-    if (n === S.stage && S.stage < STAGES) S.stage++;
+    if (n === S.stage && S.stage < TOTAL_STAGES) S.stage++;
     const gift = first && n % 6 === 0 ? "golden" : first && n % 3 === 0 ? "basic" : null;
     if (gift) S.freeEggs[gift] = (S.freeEggs[gift] || 0) + 1;
     title = `${"⭐".repeat(stars)} VICTORY!`;
@@ -1280,7 +1309,7 @@ function renderOwner() {
     sec(`♻️ Rebirths (${rebirths()}/${MAX_REBIRTH})`, btn("rebirths", MAX_REBIRTH, "♻️ All 10 rebirths (every super egg + Prestige)", "green") + btn("rebirths", Math.min(MAX_REBIRTH, rebirths() + 1), "+1 rebirth") + btn("rebirths", 0, "Back to 0", "red")) +
     sec("🧬 Mutations (no limit for the owner)", `<select id="ownMutPet" style="font-family:inherit;font-weight:900;border-radius:12px;padding:6px;max-width:220px">${Object.keys(S.pets).filter((id) => PETS[id]).sort((a, b) => RAR_RANK[PETS[b].rarity] - RAR_RANK[PETS[a].rarity] || PETS[a].name.localeCompare(PETS[b].name)).map((id) => `<option value="${id}" ${id === ownMutPick ? "selected" : ""}>${PETS[id].emoji} ${PETS[id].name.replace(/[<>&"]/g, "")}${mutsOf(id).length ? ` · 🧬${mutsOf(id).length}` : ""}</option>`).join("")}</select>` +
       btn("mutall", "", `🧬 ALL ${Object.keys(MUTATIONS).length} mutations on it`, "green") + btn("mutone", "", "➕ 1 random mutation") + btn("mutclear", "", "🧹 Clear its mutations", "red") + btn("mutallpets", "", "🧬🧬 ALL mutations on ALL my pets", "orange")) +
-    sec("🗺️ Stages", btn("stages", "", "🔓 Unlock all 30") + btn("stars", "", "⭐⭐⭐ Every stage", "green")) +
+    sec("🗺️ Stages", btn("stages", "", "🔓 Unlock every stage") + btn("worlds", "", "🌍 Open EVERY world (+ rebirths & prestige)", "orange") + btn("stars", "", "⭐⭐⭐ Every stage", "green")) +
     sec("⚔️ In battle", btn("infenergy", "", onOff(S.infEnergy, "⚡ Infinite energy"), S.infEnergy ? "green" : "") + btn("win", "", "⚡ Win this battle", "green") +
       ["👹 Ogre", "🦂 Scorpion King", "🦣 Mammoth", "🗿 Magma Golem", "👾 Void Lord"].map((n, i) => btn("boss", i, `${n} on my side`, "red")).join("")) +
     sec(`🎃🎄 Events — now: ${eventNow() ? eventNow().emoji + " " + eventNow().name : "none"}`, btn("evforce", "", "📅 By the date") + btn("evforce", "halloween", "🎃 Halloween ON", "orange") + btn("evforce", "christmas", "🎄 Christmas ON", "green") + btn("evforce", "off", "🚫 Events off", "red") +
@@ -1330,11 +1359,11 @@ function renderRebirth() {
 function renderMenu() {
   refreshOwnerBtn(); renderEventDecor(); $("rebirthN").textContent = rebirths();
   $("dailyDot").textContent = dailyToClaim() ? "🔴" : "";
-  $("petsMax").textContent = Object.keys(PETS).length; $("coins").textContent = infCoins() ? "∞" : S.coins.toLocaleString(); $("stageN").textContent = Math.min(S.stage, STAGES); $("starsN").textContent = totalStars(); $("petsN").textContent = Object.keys(S.pets).length;
+  $("petsMax").textContent = Object.keys(PETS).length; $("coins").textContent = infCoins() ? "∞" : S.coins.toLocaleString(); $("stageN").textContent = Math.min(S.stage, TOTAL_STAGES); $("stageMax").textContent = 6 * WORLDS.filter((w, i) => worldOpen(i)).length; $("starsN").textContent = totalStars(); $("petsN").textContent = Object.keys(S.pets).length;
 }
 function renderMap() {
-  $("worlds").innerHTML = WORLDS.map((w, wi) => `<div style="margin:10px 0"><div class="sub" style="font-weight:900;font-size:1.05rem;margin-bottom:4px">${w.emoji} World ${wi + 1}: ${w.name}</div><div class="stages">` +
-    Array.from({ length: 6 }, (_, i) => { const n = wi * 6 + i + 1, st = stageInfo(n), lock = n > S.stage;
+  $("worlds").innerHTML = WORLDS.map((w, wi) => `<div style="margin:10px 0"><div class="sub" style="font-weight:900;font-size:1.05rem;margin-bottom:4px">${w.emoji} World ${wi + 1}: ${w.name}${wi >= 5 ? ` <span style="color:${worldOpen(wi) ? "#55efc4" : "#fd79a8"}">${worldOpen(wi) ? (w.prestige ? "· 🏆 Prestige world" : `· ♻️ Rebirth ${w.rebirth} world`) : "· " + worldLockText(wi)}</span>` : ""}</div><div class="stages">` +
+    Array.from({ length: 6 }, (_, i) => { const n = wi * 6 + i + 1, st = stageInfo(n), lock = !stagePlayable(n);
       return `<div class="stage ${st.boss ? "boss" : ""} ${lock ? "lock" : ""}" data-stage="${n}">${st.boss ? "👹" : n}<br><span style="font-size:.75rem">${lock ? "🔒" : "⭐".repeat(S.stars[n] || 0) || "—"}</span></div>`; }).join("") + `</div></div>`).join("");
   $("worlds").querySelectorAll("[data-stage]").forEach((b) => (b.onclick = () => { const e = startStage(+b.dataset.stage); if (e) toast(e); }));
 }
@@ -1370,16 +1399,17 @@ function showPet(id) {
   const d = PETS[id], p = S.pets[id], box = $("petInfo");
   if (!p) { toast(d.event ? `${EVENTS[d.event].emoji} A ${EVENTS[d.event].name} event pet — get it in the event shop while ${EVENTS[d.event].name} is on!` : `❓ A ${RARITY[d.rarity].name} pet — hatch eggs to find it!`); return; }
   const m = lvlMul(p.lvl), full = p.lvl >= MAX_LVL;
-  box.innerHTML = `<div class="e" style="font-size:3.4rem">${d.emoji}</div><div class="n" style="font-size:1.2rem">${d.name} · Lv ${p.lvl}</div>
+  box.innerHTML = `<div style="position:sticky;top:0;display:flex;justify-content:flex-end;align-items:flex-start;z-index:2;height:0;overflow:visible"><button class="small red" id="piClose" style="flex:none">✕ Close</button></div>
+    <div class="e" style="font-size:3.4rem">${d.emoji}</div><div class="n" style="font-size:1.2rem">${d.name} · Lv ${p.lvl}</div>
     <div class="d" style="color:${RARITY[d.rarity].color};font-weight:900">${RARITY[d.rarity].name}</div><div class="d">${d.desc}</div>
     <div class="d">⚡ ${d.cost} · ❤️ ${Math.round(d.hp * m)} · 💥 ${Math.round(d.dmg * m)} · ${d.range >= 60 ? "🏹 shoots" : "⚔️ melee"}${d.fly ? " · 🕊️ flies" : ""}</div>
     <div class="d">${full ? "⭐ MAX LEVEL" : `Level up: ${p.shards}/${shardsFor(p.lvl)} shards + 🪙 ${coinsFor(p.lvl)}`}</div>
     <div style="text-align:left;margin-top:8px;font-size:.8rem">${abilitiesOf(id).map(([l, a]) => { const A = ABILITIES[a], on = p.lvl >= l;
       return `<div style="margin-top:4px;${on ? "" : "opacity:.55"}">${on ? "✅" : "🔒"} <b>Lv ${l}: ${A.emoji} ${A.name}</b> — ${A.desc}</div>`; }).join("")}
       <div style="margin-top:8px"><b>🧬 Mutations (${mutsOf(id).length}${mutsOf(id).length > MUT_LIMIT ? " — 👑 owner" : `/${MUT_LIMIT}`})</b>${mutsOf(id).length ? mutsOf(id).map((k) => `<div style="margin-top:3px">${MUTATIONS[k].emoji} <b>${MUTATIONS[k].name}</b> — ${MUTATIONS[k].desc}</div>`).join("") : `<div style="margin-top:3px;opacity:.7">None yet — eggs can mutate a pet, or use a 🧪 Mutation Potion.</div>`}</div></div>
-    <div class="row"><button class="small ${S.deck.includes(id) ? "red" : "green"}" id="piDeck">${S.deck.includes(id) ? "Take out of deck" : "Put in deck"}</button>${full ? "" : `<button class="small orange" id="piUp">⬆️ Level up</button>`}<button class="small" id="piClose">Close</button></div>`;
+    <div class="row" id="piRow"><button class="small ${S.deck.includes(id) ? "red" : "green"}" id="piDeck">${S.deck.includes(id) ? "Take out of deck" : "Put in deck"}</button>${full ? "" : `<button class="small orange" id="piUp">⬆️ Level up</button>`}</div>`;
   box.style.display = "block";
-  if (mutsOf(id).length < MUT_LIMIT) $("piClose").insertAdjacentHTML("beforebegin", `<button class="small" id="piMut" style="background:#00b894">🧪 Mutate (🪙 ${MUT_POTION.toLocaleString()})</button>`);
+  if (mutsOf(id).length < MUT_LIMIT) $("piRow").insertAdjacentHTML("beforeend", `<button class="small" id="piMut" style="background:#00b894">🧪 Mutate (🪙 ${MUT_POTION.toLocaleString()})</button>`);
   const mb = $("piMut"); if (mb) mb.onclick = () => { toast(buyMutation(id)); renderPets(); showPet(id); renderMenu(); };
   $("piDeck").onclick = () => { const e = toggleDeck(id); if (e) toast(e); renderPets(); showPet(id); };
   const up = $("piUp"); if (up) up.onclick = () => { const e = levelUp(id); toast(e || `⬆️ ${d.name} is now level ${S.pets[id].lvl}!`); renderPets(); showPet(id); };
@@ -1560,7 +1590,7 @@ function renderHud() {
 }
 function showResult(title, text, win) {
   show("result"); $("resTitle").textContent = title; $("resText").textContent = text;
-  $("resNext").style.display = win && battle && !battle.online && !battle.survival && !battle.st.event && battle.st.n < STAGES ? "inline-block" : "none";
+  $("resNext").style.display = win && battle && !battle.online && !battle.survival && !battle.st.event && stagePlayable(battle.st.n + 1) ? "inline-block" : "none";
   $("resMap").textContent = battle && battle.st.event ? "🎉 Back to the event" : "🗺️ Map";
   $("resNext").textContent = win ? "➡ Next stage" : "🔁 Try again";
 }
