@@ -87,6 +87,7 @@
     <button class="green" id="btnDaily">📅 Daily & Quests <span id="dailyDot"></span></button>
     <button id="btnPets">🐾 My Pets & Deck</button>
     <button class="orange" id="btnEggs">🥚 Hatch Eggs</button>
+    <button class="red" id="btnRebirth">♻️ Rebirth <span id="rebirthN">0</span>/10</button>
   </div>
  <div class="row"><button class="small" id="btn3d">🎲 3D mode: off</button></div>
   <div class="row"><input id="codeIn" maxlength="16" placeholder="🎁 CODE"><button class="small" id="codeBtn">Redeem</button></div>
@@ -123,6 +124,11 @@
   <div class="row"><button class="small" data-back>⬅ Back</button></div>
 </div>
 
+<div class="screen" id="rebirth" style="background:radial-gradient(circle at 50% 20%,#fd79a8,#1b1035 70%)">
+  <h2>♻️ Rebirth</h2>
+  <div id="rebirthBody" style="width:min(640px,96vw)"></div>
+  <div class="row"><button class="small" data-back>⬅ Back</button></div>
+</div>
 <!-- 🏁 result -->
 <div class="screen" id="custom" style="background:linear-gradient(180deg,#5c4400,#1b1035)">
   <h2>🛠️ Custom Summon</h2><div class="sub">👑 Owner only. Design your own pet — it joins your pets at level 10.</div>
@@ -464,7 +470,47 @@ const EGGS = {   // odds in %, they add up to 100
   golden:    { name: "Golden Egg",     emoji: "🌟", cost: 450,  odds: { uncommon: 10, rare: 44, epic: 31, legendary: 12.5, mythic: 2.2, divine: 0.27, celestial: 0.03 } },
   cosmic:    { name: "Cosmic Egg",     emoji: "🔮", cost: 1500, odds: { epic: 40, legendary: 45, mythic: 12, divine: 2.5, celestial: 0.45, secret: 0.05 } },
   celestial: { name: "Celestial Egg",  emoji: "🌠", cost: 5000, odds: { mythic: 55, divine: 33, celestial: 10, secret: 2 } },
+  // ♻️ SUPER EGGS: each rebirth unlocks the next one (Rebirth 1 → Reborn Egg … Rebirth 10 → Infinity Egg)
+  reborn:   { name: "Reborn Egg",   emoji: "🐣", cost: 2000,  rebirth: 1,  odds: { legendary: 55, mythic: 35, divine: 9, celestial: 1 } },
+  phoenix:  { name: "Phoenix Egg",  emoji: "🔥", cost: 3000,  rebirth: 2,  odds: { legendary: 40, mythic: 42, divine: 15, celestial: 3 } },
+  storm:    { name: "Storm Egg",    emoji: "⚡", cost: 4500,  rebirth: 3,  odds: { legendary: 25, mythic: 45, divine: 24, celestial: 5.5, secret: 0.5 } },
+  magma:    { name: "Magma Egg",    emoji: "🌋", cost: 6000,  rebirth: 4,  odds: { mythic: 50, divine: 38, celestial: 11, secret: 1 } },
+  diamond:  { name: "Diamond Egg",  emoji: "💎", cost: 8000,  rebirth: 5,  odds: { mythic: 35, divine: 45, celestial: 18, secret: 2 } },
+  moon:     { name: "Moon Egg",     emoji: "🌙", cost: 10000, rebirth: 6,  odds: { mythic: 20, divine: 50, celestial: 26, secret: 4 } },
+  sun:      { name: "Sun Egg",      emoji: "☀️", cost: 13000, rebirth: 7,  odds: { divine: 55, celestial: 38, secret: 7 } },
+  galaxy:   { name: "Galaxy Egg",   emoji: "🌌", cost: 16000, rebirth: 8,  odds: { divine: 40, celestial: 48, secret: 12 } },
+  void:     { name: "Void Egg",     emoji: "🕳️", cost: 20000, rebirth: 9,  odds: { divine: 25, celestial: 55, secret: 20 } },
+  infinity: { name: "Infinity Egg", emoji: "♾️", cost: 25000, rebirth: 10, odds: { celestial: 60, secret: 40 } },
+  // 🏆 the PRESTIGE EGG (Rebirth 10): maxes out your whole account — but only until your next rebirth. One per rebirth.
+  prestige: { name: "Prestige Egg", emoji: "🏆", cost: 50000, rebirth: 10, prestige: true, odds: {} },
 };
+// ---- ♻️ REBIRTH (up to 10): beat stage 30, then start the campaign again — stages, stars, coins and pet levels go back
+// to the start, but you keep every pet, and each rebirth gives for good: +10% pet power and base HP, +25% coins, and the
+// next ♻️ super egg. After Rebirth 10 you can still rebirth (to start fresh and get a new 🏆 Prestige Egg).
+const MAX_REBIRTH = 10;
+const rebirths = () => Math.max(0, Math.min(MAX_REBIRTH, S.rebirths | 0));
+const canRebirth = () => (S.stars[STAGES] || 0) > 0;
+const rebirthPower = () => 1 + 0.1 * rebirths();   // pets' damage and health, and your base
+const rebirthCoins = () => 1 + 0.25 * rebirths();
+function doRebirth() {
+  if (!canRebirth()) return `♻️ Beat stage ${STAGES} first (then you can rebirth).`;
+  const n = Math.min(MAX_REBIRTH, rebirths() + 1), keep = (id) => PETS[id] && (PETS[id].ownerOnly || PETS[id].custom);
+  for (const [id, p] of Object.entries(S.pets)) if (!keep(id)) { p.lvl = 1; p.shards = 0; }
+  S.rebirths = n; S.rebirthCycle = (S.rebirthCycle | 0) + 1; S.stage = 1; S.stars = {}; S.coins = 250 + 500 * n; S.prestigeMax = false;
+  save();
+  const egg = Object.values(EGGS).find((e) => e.rebirth === n && !e.prestige);
+  return `♻️ REBIRTH ${n}! Pets ×${rebirthPower().toFixed(1)} power, coins ×${rebirthCoins().toFixed(2)}` + (n === MAX_REBIRTH ? " — the ♾️ Infinity Egg and the 🏆 Prestige Egg are ready!" : egg ? ` — the ${egg.emoji} ${egg.name} is unlocked!` : "");
+}
+function hatchPrestige() {   // 🏆 every pet at max level, every stage ⭐⭐⭐ — until the next rebirth
+  if (rebirths() < MAX_REBIRTH) return { error: `🔒 The Prestige Egg unlocks at Rebirth ${MAX_REBIRTH}.` };
+  if (S.prestigeCycle === (S.rebirthCycle | 0)) return { error: "🏆 You already hatched this rebirth's Prestige Egg — rebirth again for a new one." };
+  if (!canSpend(EGGS.prestige.cost)) return { error: `You need 🪙 ${EGGS.prestige.cost.toLocaleString()}.` };
+  spend(EGGS.prestige.cost);
+  for (const id of Object.keys(PETS)) if (!PETS[id].ownerOnly) S.pets[id] = { lvl: MAX_LVL, shards: (S.pets[id] && S.pets[id].shards) || 0 };
+  S.stage = STAGES; for (let n = 1; n <= STAGES; n++) S.stars[n] = 3;
+  S.prestigeCycle = S.rebirthCycle | 0; S.prestigeMax = true; S.hatched = (S.hatched || 0) + 1;
+  save(); return { prestige: true };
+}
 const shardsFor = (lvl) => 10 * lvl;       // shards to go from lvl → lvl+1
 const coinsFor = (lvl) => 60 * lvl;        // and coins
 
@@ -534,6 +580,8 @@ function rollRarity(odds, r) {
 }
 function hatch(kind, free, r1, r2) {   // → { id, fresh, shards } or { error }
   const egg = EGGS[kind]; if (!egg) return { error: "No such egg." };
+  if (egg.rebirth && rebirths() < egg.rebirth) return { error: `🔒 The ${egg.emoji} ${egg.name} unlocks at ♻️ Rebirth ${egg.rebirth}.` };
+  if (egg.prestige) return hatchPrestige();
   if (free) { if (!(S.freeEggs[kind] > 0)) return { error: "You have no free egg of that kind." }; S.freeEggs[kind]--; }
   else { if (!canSpend(egg.cost)) return { error: `You need 🪙 ${egg.cost}.` }; spend(egg.cost); }
   const rar = rollRarity(egg.odds, r1), pool = Object.keys(PETS).filter((id) => PETS[id].rarity === rar && !PETS[id].event);   // (🎃 🎄 event pets: event shop only)
@@ -611,6 +659,7 @@ function ownerAction(act, arg) {
   if (act === "evforce") { try { arg ? localStorage.setItem(EVENT_FORCE, arg) : localStorage.removeItem(EVENT_FORCE); } catch (e) {} const ev = eventNow(); return ev ? `${ev.emoji} ${ev.name} event ON` : arg === "off" ? "🚫 Events off" : "📅 Events follow the date (no event right now)"; }
   if (act === "evcur") { S.candy = (S.candy || 0) + 500; S.presents = (S.presents || 0) + 500; save(); return "🍬 +500 candy and 🎁 +500 presents"; }
   if (act === "evpets") { for (const id of Object.keys(EVENT_PETS)) if (!S.pets[id]) S.pets[id] = { lvl: 1, shards: 0 }; save(); return "🎃🎄 All 8 event pets are yours!"; }
+  if (act === "rebirths") { S.rebirths = Math.max(0, Math.min(MAX_REBIRTH, +arg)); S.rebirthCycle = (S.rebirthCycle | 0) + 1; save(); return `♻️ Rebirths: ${S.rebirths}/${MAX_REBIRTH}`; }
   if (act === "titles") { ["sb-summoner", "sb-mythic", "sb-champion"].forEach((t) => earnTitle(t)); return "🏅 All 3 Summon Battlers arcade titles"; }
   if (act === "codes") { S.codes = []; save(); return "🎁 Every code works again"; }
   if (act === "reset") { const keepOwner = S.owner, fromGrant = S.ownerFromGrant; S = freshSave(); S.owner = keepOwner; if (fromGrant) S.ownerFromGrant = true; save(); return "🔄 Started over (you're still the owner)"; }
@@ -646,6 +695,7 @@ if (window.ArcadeShop && ArcadeShop.setGame) ArcadeShop.setGame("summon");
 const shopBoost = (k) => { try { const v = window.ArcadeShop && ArcadeShop.abilityValue ? Number(ArcadeShop.abilityValue(k, "summon")) : 0; return v > 0 ? v : 0; } catch (e) { return 0; } };
 function applyShopAbilities(bt) {   // read once when a battle starts (not every frame)
   const b = bt.shop = { tough: shopBoost("tough"), power: shopBoost("power"), swift: shopBoost("swift"), energy: shopBoost("energy"), greed: shopBoost("greed"), spell: shopBoost("spell") };
+  const rb = rebirthPower() - 1; if (rb > 0) { b.tough += 100 * rb; b.power += 100 * rb; b.hp = 100 * rb; b.greed = ((1 + b.greed / 100) * rebirthCoins() - 1) * 100; }   // ♻️ rebirths
   if (b.tough && isFinite(bt.base[0])) { bt.base[0] = Math.round(bt.base[0] * (1 + b.tough / 100)); bt.baseMax[0] = bt.base[0]; }
   if (b.energy) bt.energy[0] = Math.min(MAX_ENERGY, bt.energy[0] + Math.round(b.energy));
   return bt;
@@ -876,7 +926,8 @@ function summon(side, id) {   // side 0 = you, 1 = the enemy (or your friend onl
   const lane = Math.floor(bt.rnd() * LANES.length), x = side === 0 ? BASE_X[0] + 40 : BASE_X[1] - 40;
   if (side === 0 && !bt.online && !bt.pvp) questAdd("summon", 1);
   bt.units.push(makeUnit(side, id, side === 0 || bt.pvp ? lvlOf(id) : bt.online ? Math.max(1, Math.min(MAX_LVL, (NETS.friendLvls || {})[id] || 1)) : bt.st.enemyLvl, x, lane));
-  if (side === 0 && bt.shop && bt.shop.power) bt.units[bt.units.length - 1].dmg *= 1 + bt.shop.power / 100;   // (💥 Fierce Pets)
+  if (side === 0 && bt.shop && bt.shop.power) bt.units[bt.units.length - 1].dmg *= 1 + bt.shop.power / 100;   // (💥 Fierce Pets, ♻️ rebirths)
+  if (side === 0 && bt.shop && bt.shop.hp) { const u = bt.units[bt.units.length - 1]; u.hp *= 1 + bt.shop.hp / 100; u.maxHp = u.hp; }   // (♻️ rebirths: tougher pets)
   return true;
 }
 function auraBoost(bt, u) {   // 🦁 +25% from a friendly Lion King near
@@ -1081,6 +1132,7 @@ function renderOwner() {
         ? btn("equipcustom", id, `✅ ${PETS[id].emoji} ${PETS[id].name.replace(/[<>&"]/g, "")} — in deck (tap to take out)`, "green")
         : btn("equipcustom", id, `⭐ Equip ${PETS[id].emoji} ${PETS[id].name.replace(/[<>&"]/g, "")}`, "orange")).join("") || `<span class="d">No created pets yet — make one with 🛠️ Custom Summon.</span>`) +
     sec("🐾 Pets", btn("allpets", "", `🐾 Every pet (all ${Object.keys(PETS).length})`, "green") + btn("maxpets", "", "⭐ Max level for all my pets", "green") + btn("bestdeck", "", "🃏 Best deck") + btn("anypet", "", onOff(S.anyPet, "🐾 Summon any pet"), S.anyPet ? "green" : "")) +
+    sec(`♻️ Rebirths (${rebirths()}/${MAX_REBIRTH})`, btn("rebirths", MAX_REBIRTH, "♻️ All 10 rebirths (every super egg + Prestige)", "green") + btn("rebirths", Math.min(MAX_REBIRTH, rebirths() + 1), "+1 rebirth") + btn("rebirths", 0, "Back to 0", "red")) +
     sec("🗺️ Stages", btn("stages", "", "🔓 Unlock all 30") + btn("stars", "", "⭐⭐⭐ Every stage", "green")) +
     sec("⚔️ In battle", btn("infenergy", "", onOff(S.infEnergy, "⚡ Infinite energy"), S.infEnergy ? "green" : "") + btn("win", "", "⚡ Win this battle", "green") +
       ["👹 Ogre", "🦂 Scorpion King", "🦣 Mammoth", "🗿 Magma Golem", "👾 Void Lord"].map((n, i) => btn("boss", i, `${n} on my side`, "red")).join("")) +
@@ -1109,8 +1161,25 @@ function renderDaily() {
   $("dlyGo").onclick = () => { toast(claimDailyReward()); renderDaily(); renderMenu(); };
   $("dailyBody").querySelectorAll("[data-claim]").forEach((b) => (b.onclick = () => { toast(claimQuest(+b.dataset.claim)); renderDaily(); renderMenu(); }));
 }
+function renderRebirth() {
+  const n = rebirths(), ready = canRebirth(), next = Object.values(EGGS).find((e) => e.rebirth === n + 1 && !e.prestige);
+  const card = (t, inner) => `<div class="card" style="text-align:left;margin-bottom:10px;cursor:default"><div class="n">${t}</div>${inner}</div>`;
+  $("rebirthBody").innerHTML =
+    card(`♻️ Rebirths: ${n} / ${MAX_REBIRTH}`, `<div class="d">Right now: 🐾 pets and 🏰 base ×${rebirthPower().toFixed(1)} power · 🪙 coins ×${rebirthCoins().toFixed(2)}${S.prestigeMax ? " · 🏆 Prestige: MAXED OUT" : ""}</div>`) +
+    card(n < MAX_REBIRTH ? `Next: Rebirth ${n + 1}` : "🏆 Every rebirth done!", `<div class="d">${n < MAX_REBIRTH
+      ? `You get, for good: +10% pet power and base HP, +25% coins, and the ${next ? `${next.emoji} <b>${next.name}</b>` : "next super egg"}.${n + 1 === MAX_REBIRTH ? " And the 🏆 <b>Prestige Egg</b> — it maxes out your whole account until your next rebirth!" : ""}`
+      : "You can still rebirth: it starts the campaign fresh and gives you a new 🏆 Prestige Egg to hatch."}</div>
+      <div class="d" style="margin-top:6px">⚠️ Going back to the start: stages, stars, coins and pet levels. You KEEP every pet${n ? "" : ""} (and owner and custom pets keep their levels).</div>
+      <div class="row" style="justify-content:flex-start"><button class="red" id="rbGo" ${ready ? "" : "disabled"}>${ready ? "♻️ REBIRTH NOW" : `🔒 Beat stage ${STAGES} first`}</button></div>`) +
+    card("♻️ Super eggs", `<div class="d">${Object.values(EGGS).filter((e) => e.rebirth).map((e) => `${n >= e.rebirth ? "✅" : "🔒"} ${e.emoji} ${e.name} (Rebirth ${e.rebirth})`).join(" · ")}</div><div class="d">Hatch them in 🥚 Hatch Eggs.</div>`);
+  let armed = 0;
+  $("rbGo").onclick = () => {
+    if (Date.now() - armed > 3000) { armed = Date.now(); $("rbGo").textContent = "⚠️ Tap again to rebirth!"; return; }
+    toast(doRebirth()); renderRebirth(); renderMenu();
+  };
+}
 function renderMenu() {
-  refreshOwnerBtn(); renderEventDecor();
+  refreshOwnerBtn(); renderEventDecor(); $("rebirthN").textContent = rebirths();
   $("dailyDot").textContent = dailyToClaim() ? "🔴" : "";
   $("petsMax").textContent = Object.keys(PETS).length; $("coins").textContent = infCoins() ? "∞" : S.coins.toLocaleString(); $("stageN").textContent = Math.min(S.stage, STAGES); $("starsN").textContent = totalStars(); $("petsN").textContent = Object.keys(S.pets).length;
 }
@@ -1165,11 +1234,13 @@ function showPet(id) {
   $("piClose").onclick = () => (box.style.display = "none");
 }
 function renderEggs() {
-  $("eggGrid").innerHTML = Object.entries(EGGS).map(([k, e]) => `<div class="card"><div class="e">${e.emoji}</div><div class="n">${e.name}</div>
-    <div class="d">${Object.entries(e.odds).filter(([, v]) => v > 0).map(([r, v]) => `<span style="color:${RARITY[r].color}">${RARITY[r].name} ${v}%</span>`).join(" · ")}</div>
-    <button class="small orange" data-egg="${k}" ${canSpend(e.cost) ? "" : "disabled"}>🪙 ${infCoins() ? "FREE" : e.cost}</button>${S.freeEggs[k] > 0 ? ` <button class="small green" data-free="${k}">Free ×${S.freeEggs[k]}</button>` : ""}</div>`).join("");
+  $("eggGrid").innerHTML = Object.entries(EGGS).map(([k, e]) => { const locked = e.rebirth && rebirths() < e.rebirth;
+    return `<div class="card ${locked ? "locked" : ""}" ${e.rebirth ? `style="border-color:${e.prestige ? "#f9ca24" : "#fd79a8"}"` : ""}><div class="e">${locked ? "🔒" : e.emoji}</div><div class="n">${e.name}</div>
+    <div class="d">${e.prestige ? "🏆 MAXES OUT your account: every pet at Lv 10 and every stage ⭐⭐⭐ — until your next rebirth. One per rebirth." : Object.entries(e.odds).filter(([, v]) => v > 0).map(([r, v]) => `<span style="color:${RARITY[r].color}">${RARITY[r].name} ${v}%</span>`).join(" · ")}</div>
+    ${locked ? `<button class="small" disabled>♻️ Rebirth ${e.rebirth}</button>` : `<button class="small orange" data-egg="${k}" ${canSpend(e.cost) ? "" : "disabled"}>🪙 ${infCoins() ? "FREE" : e.cost.toLocaleString()}</button>${S.freeEggs[k] > 0 ? ` <button class="small green" data-free="${k}">Free ×${S.freeEggs[k]}</button>` : ""}`}</div>`; }).join("");
   const go = (k, free) => {
     const r = hatch(k, free); if (r.error) return toast(r.error);
+    if (r.prestige) { $("eggShow").textContent = "🏆"; $("eggMsg").innerHTML = `<span style="color:#f9ca24">🏆 PRESTIGE!</span> Your account is MAXED OUT — every pet at Lv 10, every stage ⭐⭐⭐ (until your next rebirth).`; renderEggs(); renderMenu(); return; }
     const d = PETS[r.id]; $("eggShow").textContent = "💥"; setTimeout(() => ($("eggShow").textContent = d.emoji), 250);
     $("eggMsg").innerHTML = `<span style="color:${RARITY[d.rarity].color}">${RARITY[d.rarity].name}!</span> ${r.fresh ? `NEW PET: ${d.emoji} ${d.name}!` : `${d.emoji} ${d.name} again — +${r.shards} shards`}`;
     renderEggs(); renderMenu();
@@ -1361,6 +1432,7 @@ $("olJoin").onclick = () => joinOnline($("olCode").value);
 $("olCode").addEventListener("keydown", (e) => e.stopPropagation());
 $("olBack").onclick = () => { netReset(); renderMenu(); show("menu"); };
 $("btnPets").onclick = () => { renderPets(); show("pets"); };
+$("btnRebirth").onclick = () => { renderRebirth(); show("rebirth"); };
 $("btnEggs").onclick = () => { $("eggShow").textContent = "🥚"; $("eggMsg").textContent = ""; renderEggs(); show("eggs"); };
 $("codeBtn").onclick = () => { toast(redeemCode($("codeIn").value)); $("codeIn").value = ""; renderMenu(); };
 $("codeIn").addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") $("codeBtn").onclick(); });
@@ -1519,7 +1591,7 @@ function frame(now) {
 if (window.ArcadeShop && ArcadeShop.registerCurrency) {
   ArcadeShop.registerCurrency({ name: "Coins", emoji: "🪙", rate: 100, room: () => 1e9, grant(n) { S.coins += n; save(); renderMenu(); } });
 }
-window.nullpState = () => ({ event: eventNow() ? eventNow().name : "none", candy: S.candy || 0, presents: S.presents || 0, bestWave: S.bestWave || 0, coins: S.coins, stage: S.stage, pets: Object.keys(S.pets).length, deck: S.deck.join(", "), inBattle: !!battle });
+window.nullpState = () => ({ rebirths: rebirths(), event: eventNow() ? eventNow().name : "none", candy: S.candy || 0, presents: S.presents || 0, bestWave: S.bestWave || 0, coins: S.coins, stage: S.stage, pets: Object.keys(S.pets).length, deck: S.deck.join(", "), inBattle: !!battle });
 
 load(); resize(); renderMenu(); save(); $("btn3d").textContent = `🎲 3D mode: ${S.mode3d ? "ON" : "off"}`;
 requestAnimationFrame(frame);

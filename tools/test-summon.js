@@ -160,7 +160,7 @@ const h1 = JSON.parse(q(`JSON.stringify(hatch('basic', false, 0.99, 0))`));   //
 check(!h1.error && q('S.coins') === 0 && q('S.hatched') === 1, '🥚 hatch an egg for 🪙 100');
 check(/You need/.test(q(`hatch('basic').error`)), 'not enough coins: no egg');
 check(q(`rollRarity(EGGS.basic.odds, 0)`) === 'common' && q(`rollRarity(EGGS.basic.odds, 0.9999)`) === 'divine' && q(`rollRarity(EGGS.golden.odds, 0)`) === 'uncommon' && q(`rollRarity(EGGS.celestial.odds, 0.9999)`) === 'secret', 'rarity odds (even a plain egg can be ✨ Divine; 🌠 Celestial Eggs can be 🤫 Secret)');
-check(q(`Object.values(EGGS).every(function(e){ var t = 0; for (var k in e.odds) t += e.odds[k]; return Math.abs(t - 100) < 1e-6; })`), 'every egg\'s odds add up to 100%');
+check(q(`Object.values(EGGS).filter(function(e){ return !e.prestige; }).every(function(e){ var t = 0; for (var k in e.odds) t += e.odds[k]; return Math.abs(t - 100) < 1e-6; })`), 'every egg\'s odds add up to 100% (14 eggs + the 🏆 Prestige Egg)');
 reset({ coins: 1000 });
 const dup = JSON.parse(q(`JSON.stringify(hatch('basic', false, 0.01, 0))`));   // a common — mouse is pool[0]
 check(dup.id === 'mouse' && dup.fresh === false && dup.shards === 10 && q('S.pets.mouse.shards') === 10, 'a pet you already have → 10 shards instead');
@@ -456,6 +456,32 @@ q('renderCustom();');
 check(new RegExp('data-cequip="' + eid + '"').test(q("document.getElementById('customList').innerHTML")), 'the 🛠️ Custom Summon list has ⭐ Equip too');
 q('S.owner = false;'); check(/Owner only/.test(q(`equipCustom('${eid}')`)), 'only the owner');
 q(`S.owner = true; deleteCustom('${eid}');`);
+
+// ---- ♻️ rebirth ----
+reset();
+check(/Beat stage 30/.test(q('doRebirth()')) && q('rebirths()') === 0, "♻️ can't rebirth before beating stage 30");
+check(/unlocks at ♻️ Rebirth 1/.test(q("hatch('reborn').error")), 'super eggs are locked before their rebirth');
+reset({ stage: 30, stars: { 30: 2, 5: 3 }, coins: 99999, pets: { mouse: { lvl: 7, shards: 30 }, dragon: { lvl: 9, shards: 0 } }, deck: ['mouse', 'dragon'] });
+check(/REBIRTH 1/.test(q('doRebirth()')) && q('rebirths()') === 1 && q('S.stage') === 1 && JSON.stringify(q('S.stars')) === '{}' && q('S.coins') === 750, 'Rebirth 1: back to stage 1, no stars, 🪙 750');
+check(q('S.pets.dragon.lvl') === 1 && q('S.pets.mouse.shards') === 0 && q("owned('dragon')"), '…pets kept, but back to level 1');
+q('S.coins = 99999;'); check(q("hatch('reborn', false, 0.5, 0.5).id") && q("hatch('phoenix').error").includes('Rebirth 2'), '🐣 the Reborn Egg is open — the 🔥 Phoenix Egg needs Rebirth 2');
+check(Math.abs(q('rebirthPower()') - 1.1) < 1e-9 && Math.abs(q('rebirthCoins()') - 1.25) < 1e-9, '+10% power and +25% coins a rebirth');
+q("startStage(1); battle.energy[0] = 10; summon(0, 'mouse');");
+const plain = q("makeUnit(0, 'mouse', lvlOf('mouse'), 0, 0)");
+check(Math.abs(q('battle.units[battle.units.length - 1].dmg') - plain.dmg * 1.1) < 1e-6 && Math.abs(q('battle.units[battle.units.length - 1].maxHp') - plain.maxHp * 1.1) < 1e-6, 'in battle: your pets are 10% stronger and tougher');
+q('battle = null;');
+// rebirth 10 → prestige
+reset({ rebirths: 9, rebirthCycle: 9, stage: 30, stars: { 30: 1 }, coins: 0 });
+check(/REBIRTH 10/.test(q('doRebirth()')) && q('rebirths()') === 10, '♻️ Rebirth 10');
+q('S.coins = 60000;');
+check(q("hatch('prestige').prestige") === true && q('S.coins') === 10000, '🏆 the Prestige Egg (🪙 50,000)…');
+check(q("Object.keys(PETS).filter(function (id) { return !PETS[id].ownerOnly; }).every(function (id) { return S.pets[id] && S.pets[id].lvl === 10; })") && q('S.stage') === 30 && q('totalStars()') === 90 && q('S.prestigeMax'), '…MAXES OUT the account: every pet Lv 10, every stage ⭐⭐⭐');
+q('S.coins = 60000;'); check(/already hatched/.test(q("hatch('prestige').error")), 'one Prestige Egg per rebirth');
+check(/REBIRTH 10/.test(q('doRebirth()')) && q('rebirths()') === 10 && q('S.stage') === 1 && q("S.pets['fire-dog'] ? S.pets['fire-dog'].lvl : 1") === 1 && !q('S.prestigeMax'), '…it lasts only until the next rebirth (still 10 rebirths, levels back to 1)');
+q('S.coins = 60000;'); check(q("hatch('prestige').prestige") === true, '…which gives a new Prestige Egg');
+q('renderRebirth(); renderEggs();');
+check(/Rebirths: 10 \/ 10/.test(q("document.getElementById('rebirthBody').innerHTML")) && /Infinity Egg/.test(q("document.getElementById('eggGrid').innerHTML")), 'the ♻️ Rebirth and 🥚 screens draw');
+reset({ owner: true, coins: 99999 }); check(/Rebirths: 10\/10/.test(q("ownerAction('rebirths', 10)")) && !q("hatch('infinity', false, 0.1, 0.1).error"), '👑 owner: all 10 rebirths');
 
 // ---- ⚔️ PvP (same screen) ----
 reset(); q(`S.pets['fire-tiger'] = { lvl: 5, shards: 0 };`);
