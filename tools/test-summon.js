@@ -442,6 +442,21 @@ q(`renderCustom();`);
 check(/Create my pet/.test(q(`document.getElementById('customForm').innerHTML`)), 'the 🛠️ Custom Summon screen');
 q(`netReset();`);
 
+// ---- ⭐ equip a created pet ----
+reset({ owner: true, deck: ['mouse', 'bunny', 'frog', 'bird', 'fox', 'owl'], pets: { mouse: { lvl: 1, shards: 0 }, bunny: { lvl: 1, shards: 0 }, frog: { lvl: 1, shards: 0 }, bird: { lvl: 1, shards: 0 }, fox: { lvl: 1, shards: 0 }, owl: { lvl: 1, shards: 0 } } });
+const eid = q(`saveCustom({ name: 'Equip Me', emoji: '🦸', role: 'tank', hp: 2000 })`);
+check(!q(`S.deck.includes('${eid}')`), 'a full deck: the new pet is not in it yet');
+q('renderOwner();');
+check(new RegExp('data-oa="equipcustom" data-arg="' + eid + '"').test(q("document.getElementById('ownBody').innerHTML")) && /Equip 🦸 Equip Me/.test(q("document.getElementById('ownBody').innerHTML")), '👑 Owner Panel: a ⭐ Equip button for each created pet');
+check(/EQUIPPED/.test(q(`ownerAction('equipcustom', '${eid}')`)) && q(`S.deck.includes('${eid}')`) && q('S.deck.length') === 6 && !q(`S.deck.includes('owl')`), '⭐ Equip: in the deck (the last pet makes room)');
+q('renderOwner();');
+check(/in deck/.test(q("document.getElementById('ownBody').innerHTML")), '…and the button says it is in your deck');
+check(/out of your deck/.test(q(`equipCustom('${eid}')`)) && !q(`S.deck.includes('${eid}')`), 'tap again: out of the deck');
+q('renderCustom();');
+check(new RegExp('data-cequip="' + eid + '"').test(q("document.getElementById('customList').innerHTML")), 'the 🛠️ Custom Summon list has ⭐ Equip too');
+q('S.owner = false;'); check(/Owner only/.test(q(`equipCustom('${eid}')`)), 'only the owner');
+q(`S.owner = true; deleteCustom('${eid}');`);
+
 // ---- ⚔️ PvP (same screen) ----
 reset(); q(`S.pets['fire-tiger'] = { lvl: 5, shards: 0 };`);
 check(/at least 1/.test(q(`startPvP([])`)), 'Player 2 needs a deck');

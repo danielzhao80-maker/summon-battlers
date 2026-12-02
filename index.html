@@ -498,6 +498,16 @@ function saveCustom(c, id) {   // → the pet's id (new, or the one being edited
   if (!S.deck.includes(id) && S.deck.length < DECK_SIZE) S.deck.push(id);
   save(); return id;
 }
+function equipCustom(id) {   // 👑 put your created pet in (or take it out of) your deck — a full deck gives up its last spot
+  if (!isOwner()) return "👑 Owner only.";
+  const d = S.custom && S.custom[id] && PETS[id]; if (!d) return "That pet doesn't exist.";
+  S.pets[id] = S.pets[id] || { lvl: MAX_LVL, shards: 0 };
+  const i = S.deck.indexOf(id);
+  if (i >= 0) { if (S.deck.length <= 1) return "Keep at least 1 pet in your deck."; S.deck.splice(i, 1); save(); return `${d.emoji} ${d.name} is out of your deck.`; }
+  let out = "";
+  if (S.deck.length >= DECK_SIZE) { const gone = S.deck.pop(); out = ` (${PETS[gone] ? PETS[gone].emoji + " " + PETS[gone].name : gone} left to make room)`; }
+  S.deck.push(id); save(); return `⭐ ${d.emoji} ${d.name} is EQUIPPED — it's in your deck!${out}`;
+}
 function deleteCustom(id) {
   if (!S.custom || !S.custom[id]) return false;
   delete S.custom[id]; delete PETS[id]; delete S.pets[id]; S.deck = S.deck.filter((x) => x !== id);
@@ -581,6 +591,7 @@ function ownerAction(act, arg) {
   if (act === "eggs") { for (const k of Object.keys(EGGS)) S.freeEggs[k] = (S.freeEggs[k] || 0) + 10; save(); return "🥚 +10 free eggs of every kind"; }
   if (act === "ownerpets") { for (const id of ["danielsummoner", "royalguardian", "infinitybeast"]) S.pets[id] = { lvl: MAX_LVL, shards: 0 }; save(); return "👑 Daniel the Summoner, Royal Guardian and Infinity Beast are yours (Lv 10)!"; }
   if (act === "custom") { show("custom"); renderCustom(); return "🛠️ Custom Summon"; }
+  if (act === "equipcustom") return equipCustom(arg);
   if (act === "allpets") { let n = 0; for (const id of Object.keys(PETS)) if (!S.pets[id]) { S.pets[id] = { lvl: 1, shards: 0 }; n++; } save(); return `🐾 +${n} pets — you have all ${Object.keys(PETS).length}!`; }
   if (act === "maxpets") { for (const id of Object.keys(S.pets)) S.pets[id].lvl = MAX_LVL; save(); return `⭐ Every pet you have is level ${MAX_LVL} (all abilities + ultimates)`; }
   if (act === "bestdeck") {   // the strongest 6 pets you own
@@ -1066,6 +1077,9 @@ function renderOwner() {
   $("ownBody").innerHTML =
     sec("🪙 Coins & 🥚 eggs", btn("coins", "", "🪙 +10,000", "green") + btn("infcoins", "", onOff(infCoins(), "♾️ Infinite coins"), infCoins() ? "green" : "") + btn("eggs", "", "🥚 +10 of every egg", "green")) +
     sec("👑 Owner-only summons", btn("ownerpets", "", "👑 Get the 3 owner pets", "green") + btn("custom", "", "🛠️ Custom Summon (make your own!)", "orange")) +
+    sec("⭐ Equip your created pets", Object.keys(S.custom || {}).filter((id) => PETS[id]).map((id) => S.deck.includes(id)
+        ? btn("equipcustom", id, `✅ ${PETS[id].emoji} ${PETS[id].name.replace(/[<>&"]/g, "")} — in deck (tap to take out)`, "green")
+        : btn("equipcustom", id, `⭐ Equip ${PETS[id].emoji} ${PETS[id].name.replace(/[<>&"]/g, "")}`, "orange")).join("") || `<span class="d">No created pets yet — make one with 🛠️ Custom Summon.</span>`) +
     sec("🐾 Pets", btn("allpets", "", `🐾 Every pet (all ${Object.keys(PETS).length})`, "green") + btn("maxpets", "", "⭐ Max level for all my pets", "green") + btn("bestdeck", "", "🃏 Best deck") + btn("anypet", "", onOff(S.anyPet, "🐾 Summon any pet"), S.anyPet ? "green" : "")) +
     sec("🗺️ Stages", btn("stages", "", "🔓 Unlock all 30") + btn("stars", "", "⭐⭐⭐ Every stage", "green")) +
     sec("⚔️ In battle", btn("infenergy", "", onOff(S.infEnergy, "⚡ Infinite energy"), S.infEnergy ? "green" : "") + btn("win", "", "⚡ Win this battle", "green") +
@@ -1288,12 +1302,13 @@ function renderCustom(editId) {
     inp("cHp", "❤️ Health (50–50,000)", c.hp, 'type="number"') + inp("cDmg", "💥 Damage (1–2,000)", c.dmg, 'type="number"') + inp("cCost", "⚡ Cost (1–10)", c.cost, 'type="number"') + inp("cSpeed", "💨 Speed (0.3–3)", c.speed, 'type="number" step="0.1"') +
     `<div style="font-weight:900;margin-top:6px">Powers</div><div class="row" style="justify-content:flex-start;margin:4px 0">${Object.entries(CUSTOM_POWERS).map(([k, l]) => `<label class="pill" style="cursor:pointer;font-size:.8rem"><input type="checkbox" data-pw="${k}" ${c.powers && c.powers.includes(k) ? "checked" : ""} style="width:auto"> ${l}</label>`).join("")}</div>` +
     `<div class="row"><button class="green" id="cSave">${editId ? "💾 Save changes" : "✨ Create my pet"}</button></div>`;
-  $("customList").innerHTML = Object.keys(S.custom || {}).map((id) => petCard(id, `<button class="small" data-cedit="${id}">✏️ Edit</button> <button class="small red" data-cdel="${id}">🗑️</button>`)).join("");
+  $("customList").innerHTML = Object.keys(S.custom || {}).map((id) => petCard(id, `<button class="small ${S.deck.includes(id) ? "green" : "orange"}" data-cequip="${id}">${S.deck.includes(id) ? "✅ In deck" : "⭐ Equip"}</button> <button class="small" data-cedit="${id}">✏️ Edit</button> <button class="small red" data-cdel="${id}">🗑️</button>`)).join("");
   $("cSave").onclick = () => {
     const c2 = { name: $("cName").value, emoji: $("cEmoji").value, role: $("cRole").value, element: $("cEl").value, hp: $("cHp").value, dmg: $("cDmg").value, cost: $("cCost").value, speed: $("cSpeed").value,
                  powers: [...document.querySelectorAll("#customForm [data-pw]")].filter((x) => x.checked).map((x) => x.dataset.pw) };
     const id = saveCustom(c2, editId); toast(id ? `🛠️ ${PETS[id].emoji} ${PETS[id].name} is ready (Lv ${MAX_LVL})!` : "👑 Owner only."); renderCustom();
   };
+  $("customList").querySelectorAll("[data-cequip]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); toast(equipCustom(b.dataset.cequip)); renderCustom(); }));
   $("customList").querySelectorAll("[data-cedit]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); renderCustom(b.dataset.cedit); }));
   $("customList").querySelectorAll("[data-cdel]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); deleteCustom(b.dataset.cdel); toast("🗑️ Deleted"); renderCustom(); }));
 }
