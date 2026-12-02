@@ -428,6 +428,51 @@ const EVENT_PETS = {
   santa:         { name: "Santa Claus",     emoji: "🎅", rarity: "mythic",    event: "christmas", price: 300, element: "light",  role: "shooter", cost: 9, hp: 2200, dmg: 55, range: 150, speed: 0.9, rate: 44, splash: 70, aura: 0.3, summon: { id: "elf", every: 360 }, desc: "🎄 CHRISTMAS — present bombs on whole groups, +30% for friends, and calls 🧝 elves." },
 };
 Object.assign(PETS, EVENT_PETS);
+// ---- ⛧ 🌀 💫 MORE TOP PETS: 10 more Forbidden, 10 more Chaos and 9 more Transcendent. Each gets its rarity's base
+// stats, shaped by its role, plus its own powers.
+const TOP_BASE = { forbidden: { hp: 17000, dmg: 280 }, chaos: { hp: 27000, dmg: 400 }, transcendent: { hp: 42000, dmg: 560 } };
+const TOP_ROLE = { tank: { hp: 1.5, dmg: 0.7, range: 40, speed: 0.6, shield: 0.5 }, fighter: { hp: 1, dmg: 1, range: 40, speed: 1.2 }, runner: { hp: 0.8, dmg: 0.9, range: 30, speed: 2.0, rate: 28 },
+                   shooter: { hp: 0.75, dmg: 1, range: 200, speed: 0.9 }, flyer: { hp: 0.85, dmg: 1, range: 40, speed: 1.7, fly: true }, healer: { hp: 1, dmg: 0.5, range: 160, speed: 1.0 } };
+const TOP_PETS = [
+  // ⛧ Forbidden
+  ["blackstar",   "Black Star",     "⚫", "forbidden", "shadow", "shooter", { fly: true, splash: 120, freeze: 50 }, "a dead star: freezing blasts on whole groups"],
+  ["bloodlord",   "Blood Lord",     "🩸", "forbidden", "fire",   "fighter", { lifesteal: 0.6, splash: 80 }, "drinks 60% of its damage back as health"],
+  ["webqueen",    "Web Queen",      "🕸️", "forbidden", "toxic",  "shooter", { freeze: 60, poison: 90 }, "webs that freeze and poison"],
+  ["graveking",   "Grave King",     "🪦", "forbidden", "earth",  "tank",    { summon: { id: "@mythic", every: 420 } }, "raises a random MYTHIC pet every 7 s"],
+  ["coffinshade", "Coffin Shade",   "⚰️", "forbidden", "shadow", "tank",    { revives: 2 }, "climbs out of its coffin TWICE"],
+  ["doomaxe",     "Doom Axe",       "🪓", "forbidden", "storm",  "fighter", { charge: 4, splash: 110 }, "a 4× first chop on a whole group"],
+  ["hellfiend",   "Hell Fiend",     "👿", "forbidden", "fire",   "fighter", { splash: 100, poison: 70, boom: { dmg: 3000, r: 150 } }, "burning claws — and it EXPLODES when beaten"],
+  ["grindevil",   "Grinning Devil", "😈", "forbidden", "fire",   "runner",  { lifesteal: 0.4, charge: 3 }, "too fast to catch, and it heals as it bites"],
+  ["chainwarden", "Chain Warden",   "⛓️", "forbidden", "ice",    "tank",    { freeze: 70, splash: 90 }, "chains that hold whole groups still"],
+  ["cursedeye",   "Cursed Eye",     "🧿", "forbidden", "shadow", "shooter", { range: 260, fly: true, poison: 100 }, "curses from very far away"],
+  // 🌀 Chaos
+  ["chaosoni",    "Chaos Oni",      "👺", "chaos", "fire",   "fighter", { splash: 140, charge: 3, lifesteal: 0.3 }, "a demon of pure chaos: 3× first smash on a group"],
+  ["chaosjoker",  "Chaos Joker",    "🃏", "chaos", "storm",  "shooter", { splash: 120, freeze: 60, poison: 120 }, "every card a different trick: freeze, poison, blast"],
+  ["twofaces",    "Two-Faced Mask", "🎭", "chaos", "light",  "healer",  { heal: 400, aura: 0.4 }, "one face heals your army, the other gives +40% damage"],
+  ["bigbang",     "Big Bang",       "💥", "chaos", "fire",   "flyer",   { splash: 180, boom: { dmg: 8000, r: 220 } }, "explosions everywhere — and the biggest one when it's beaten"],
+  ["chaosbomber", "Chaos Bomber",   "🧨", "chaos", "fire",   "runner",  { splash: 150, boom: { dmg: 6000, r: 180 } }, "runs in and blows everything up"],
+  ["dicegod",     "Dice God",       "🎲", "chaos", "light",  "tank",    { summon: { id: "@divine", every: 420 } }, "rolls the dice: a random DIVINE pet every 7 s"],
+  ["mutanthelix", "Mutant Helix",   "🧬", "chaos", "nature", "fighter", { heal: 250, lifesteal: 0.5, revives: 1 }, "keeps changing: heals friends, drinks health, comes back once"],
+  ["plagueswarm", "Plague Swarm",   "🦠", "chaos", "toxic",  "flyer",   { poison: 300, splash: 140 }, "a cloud of the strongest poison there is"],
+  ["meltdown",    "Meltdown",       "☢️", "chaos", "toxic",  "shooter", { splash: 200, poison: 200 }, "radioactive blasts that keep hurting"],
+  ["biohazard",   "Biohazard",      "☣️", "chaos", "toxic",  "tank",    { poison: 180, freeze: 60, splash: 120 }, "toxic ooze that freezes and poisons whole groups"],
+  // 💫 Transcendent
+  ["archangel",   "Archangel",      "👼", "transcendent", "light",  "healer",  { fly: true, heal: 600, revives: 2 }, "heals the whole army and comes back TWICE"],
+  ["seraph",      "Seraph",         "🪽", "transcendent", "light",  "flyer",   { splash: 160, aura: 0.5 }, "six wings of light: +50% damage to friends"],
+  ["seaemperor",  "Sea Emperor",    "🔱", "transcendent", "water",  "fighter", { splash: 200, freeze: 70, charge: 3 }, "rules the oceans: tidal waves that freeze"],
+  ["eternalsun",  "Eternal Sun",    "🌞", "transcendent", "fire",   "shooter", { fly: true, splash: 220, poison: 150 }, "a sun that never sets: burning light on everything"],
+  ["moongoddess", "Moon Goddess",   "🌕", "transcendent", "ice",    "shooter", { fly: true, freeze: 100, heal: 300 }, "moonlight freezes enemies and heals friends"],
+  ["starburst",   "Starburst",      "🎇", "transcendent", "storm",  "flyer",   { splash: 240, boom: { dmg: 12000, r: 240 } }, "bursts of stars — and a supernova when beaten"],
+  ["lotussage",   "Lotus Sage",     "🪷", "transcendent", "nature", "healer",  { heal: 800, shield: 0.5, aura: 0.3 }, "a calm that heals everything near it"],
+  ["radiantone",  "Radiant One",    "🔆", "transcendent", "light",  "tank",    { splash: 160, lifesteal: 0.4, revives: 1 }, "too bright to look at: hits groups and heals from it"],
+  ["handoffate",  "Hand of Fate",   "🪬", "transcendent", "shadow", "tank",    { summon: { id: "@chaos", every: 600 }, revives: 1 }, "decides who wins: calls a 🌀 CHAOS pet every 10 s"],
+];
+const TOP_TAG = { forbidden: "⛧ FORBIDDEN", chaos: "🌀 CHAOS", transcendent: "💫 TRANSCENDENT" };
+for (const [id, name, emoji, rarity, element, role, extra, text] of TOP_PETS) {
+  const B = TOP_BASE[rarity], R = TOP_ROLE[role];
+  PETS[id] = Object.assign({ name, emoji, rarity, element, role, cost: 10, hp: Math.round(B.hp * R.hp), dmg: Math.round(B.dmg * R.dmg), range: R.range, speed: R.speed, rate: R.rate || 36,
+    fly: R.fly, shield: R.shield, heal: role === "healer" ? Math.round(B.hp * 0.008) : undefined, desc: `${TOP_TAG[rarity]} — ${text}.` }, extra);
+}
 // ---- 🔓 ABILITIES unlock as a pet levels up: Lv 3 its element's, Lv 6 its role's, Lv 10 an ULTIMATE (by rarity).
 const ABILITIES = {
   burn:    { emoji: "🔥", name: "Burn",            desc: "Hits set enemies on fire (they keep burning for 3 s)." },
