@@ -29,6 +29,8 @@
   .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
   .pill { background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.25); border-radius: 30px; padding: 6px 14px; font-weight: 900; white-space: nowrap; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; width: min(760px, 96vw); }
+  #eggGrid { grid-template-columns: repeat(6, 1fr); width: min(1080px, 96vw); }   /* 🥚 6 eggs a row */
+  @media (max-width: 760px) { #eggGrid { grid-template-columns: repeat(3, 1fr); } }
   .card { border-radius: 16px; padding: 10px 8px; text-align: center; background: rgba(255,255,255,.08); border: 3px solid rgba(255,255,255,.18); position: relative; cursor: pointer; }
   .card .e { font-size: 2.2rem; line-height: 1.1; }
   .card .n { font-weight: 900; font-size: .92rem; margin-top: 2px; }
@@ -124,7 +126,7 @@
   <div class="sub">Hatch an egg to get a pet. Got it already? You get shards to level it up instead.</div>
   <div id="eggShow">🥚</div>
   <div class="sub" id="eggMsg" style="font-weight:900;font-size:1.1rem;min-height:1.5em"></div>
-  <div class="grid" id="eggGrid" style="max-width:520px"></div>
+  <div class="grid" id="eggGrid"></div>
   <div class="row"><button class="small" data-back>⬅ Back</button></div>
 </div>
 
@@ -220,7 +222,7 @@ const RARITY = {   // (in order, rarest last)
   celestial: { name: "Celestial", color: "#74b9ff", shards: 10 },
   secret:    { name: "Secret",    color: "#fd79a8", shards: 10 },
   forbidden: { name: "⛧ Forbidden", color: "#ff1744", shards: 10 },   // (only the very best eggs)
-  chaos:     { name: "🌀 Chaos",     color: "#d580ff", shards: 10 },   // the rarest of all: one pet, only from the ♾️ Infinity Egg
+  chaos:     { name: "🌀 Chaos",     color: "#d580ff", shards: 10 },   // the rarest of all: one pet, from the ♾️ Infinity and 🌪️ Chaos Eggs
   owner:     { name: "👑 Owner",  color: "#f9ca24", shards: 10 },   // (never from eggs: only the owner has these)
 };
 const PETS = {
@@ -492,6 +494,7 @@ const EGGS = {   // odds in %, they add up to 100
   galaxy:   { name: "Galaxy Egg",   emoji: "🌌", cost: 16000, rebirth: 8,  odds: { divine: 40, celestial: 48, secret: 11.5, forbidden: 0.5 } },
   void:     { name: "Void Egg",     emoji: "🕳️", cost: 20000, rebirth: 9,  odds: { divine: 25, celestial: 55, secret: 19, forbidden: 1 } },
   infinity: { name: "Infinity Egg", emoji: "♾️", cost: 25000, rebirth: 10, odds: { celestial: 56, secret: 37, forbidden: 5, chaos: 2 } },
+  chaos:    { name: "Chaos Egg",    emoji: "🌪️", cost: 100000, rebirth: 10, odds: { secret: 60, forbidden: 30, chaos: 10 } },   // 🌀 the best egg there is
   // 🏆 the PRESTIGE EGG (Rebirth 10): maxes out your whole account — but only until your next rebirth. One per rebirth.
   prestige: { name: "Prestige Egg", emoji: "🏆", cost: 50000, rebirth: 10, prestige: true, odds: {} },
 };

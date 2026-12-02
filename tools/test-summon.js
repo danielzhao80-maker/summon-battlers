@@ -142,7 +142,8 @@ reset();
 check(q('Object.keys(PETS).length') === 1051 && q('Object.keys(S.pets).length') === 4 && q('S.deck.length') === 4 && q('S.coins') === 250, 'a new player: 1051 pets (24 + 16 top-rarity + 3 👑 owner-only + 1000 elemental + 8 🎃🎄 event), 4 to start with, 🪙 250');
 check(JSON.stringify(q('RAR_ORDER')) === JSON.stringify(['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'divine', 'celestial', 'secret', 'forbidden', 'chaos', 'owner']), '12 rarities: Common … ✨ Divine, 🌌 Celestial, 🤫 Secret, ⛧ Forbidden, 🌀 Chaos and 👑 Owner');
 check(q("Object.values(PETS).filter(function (p) { return p.rarity === 'chaos'; }).map(function (p) { return p.name; }).join()") === 'Chaos Vortex' && q('RAR_MUL.chaos') > q('RAR_MUL.forbidden') && q('RAR_RANK.chaos') > q('RAR_RANK.forbidden') && q('RAR_RANK.owner') > q('RAR_RANK.chaos'), '🌀 Chaos: 1 pet, above Forbidden (only 👑 Owner is higher)');
-check(q("EGGS.infinity.odds.chaos") === 2 && Object.keys(q("EGGS")).filter((k) => q(`EGGS['${k}'].odds.chaos || 0`) > 0).length === 1, '…only from the ♾️ Infinity Egg (2%)');
+check(q("EGGS.infinity.odds.chaos") === 2 && q("EGGS.chaos.odds.chaos") === 10 && q("Object.keys(EGGS).filter(function (k) { return EGGS[k].odds.chaos > 0; }).join()") === 'infinity,chaos', '…only from the ♾️ Infinity Egg (2%) and the 🌪️ Chaos Egg (10%)');
+check(q("Object.keys(EGGS).length") === 16 && q("EGGS.chaos.rebirth") === 10 && q("EGGS.chaos.cost") === 100000 && q("EGGS.chaos.odds.secret + EGGS.chaos.odds.forbidden + EGGS.chaos.odds.chaos") === 100, '🌪️ the Chaos Egg: Rebirth 10, 🪙 100,000 — only Secret, Forbidden or Chaos (16 eggs)');
 reset(); q("startStage(1); battle.units.push(makeUnit(0, 'chaosvortex', 1, 100, 1)); battle.units[0].summonCd = 1; step();");
 check(q("battle.units.some(function (u) { return u !== battle.units[0] && u.side === 0 && PETS[u.id] && PETS[u.id].rarity === 'secret'; })"), '🌀 the Chaos Vortex calls a random 🤫 Secret pet');
 q('battle = null;');
@@ -168,7 +169,7 @@ const h1 = JSON.parse(q(`JSON.stringify(hatch('basic', false, 0.99, 0))`));   //
 check(!h1.error && q('S.coins') === 0 && q('S.hatched') === 1, '🥚 hatch an egg for 🪙 100');
 check(/You need/.test(q(`hatch('basic').error`)), 'not enough coins: no egg');
 check(q(`rollRarity(EGGS.basic.odds, 0)`) === 'common' && q(`rollRarity(EGGS.basic.odds, 0.9999)`) === 'divine' && q(`rollRarity(EGGS.golden.odds, 0)`) === 'uncommon' && q(`rollRarity(EGGS.celestial.odds, 0.998)`) === 'secret' && q(`rollRarity(EGGS.celestial.odds, 0.9999)`) === 'forbidden', 'rarity odds (even a plain egg can be ✨ Divine; 🌠 Celestial Eggs can be 🤫 Secret — or ⛧ Forbidden)');
-check(q(`Object.values(EGGS).filter(function(e){ return !e.prestige; }).every(function(e){ var t = 0; for (var k in e.odds) t += e.odds[k]; return Math.abs(t - 100) < 1e-6; })`), 'every egg\'s odds add up to 100% (14 eggs + the 🏆 Prestige Egg)');
+check(q(`Object.values(EGGS).filter(function(e){ return !e.prestige; }).every(function(e){ var t = 0; for (var k in e.odds) t += e.odds[k]; return Math.abs(t - 100) < 1e-6; })`), 'every egg\'s odds add up to 100% (15 eggs + the 🏆 Prestige Egg)');
 reset({ coins: 1000 });
 const dup = JSON.parse(q(`JSON.stringify(hatch('basic', false, 0.01, 0))`));   // a common — mouse is pool[0]
 check(dup.id === 'mouse' && dup.fresh === false && dup.shards === 10 && q('S.pets.mouse.shards') === 10, 'a pet you already have → 10 shards instead');
