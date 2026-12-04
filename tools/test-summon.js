@@ -139,7 +139,7 @@ const run = (n, max) => q(`(function(){ var i = 0; while (battle && !battle.over
 
 // ---- start ----
 reset();
-check(q('Object.keys(PETS).length') === 1081 && q('Object.keys(S.pets).length') === 4 && q('S.deck.length') === 4 && q('S.coins') === 250, 'a new player: 1081 pets (24 + 46 top-rarity + 3 👑 owner-only + 1000 elemental + 8 🎃🎄 event), 4 to start with, 🪙 250');
+check(q('Object.keys(PETS).length') === 1082 && q('Object.keys(S.pets).length') === 4 && q('S.deck.length') === 4 && q('S.coins') === 250, 'a new player: 1082 pets (24 + 47 top-rarity + 3 👑 owner-only + 1000 elemental + 8 🎃🎄 event), 4 to start with, 🪙 250');
 check(JSON.stringify(q('RAR_ORDER')) === JSON.stringify(['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'divine', 'celestial', 'secret', 'forbidden', 'chaos', 'transcendent', 'owner']), '13 rarities: Common … 🤫 Secret, ⛧ Forbidden, 🌀 Chaos, 💫 Transcendent and 👑 Owner');
 check(q("Object.values(PETS).filter(function (p) { return p.rarity === 'transcendent'; }).length") === 10 && q('RAR_MUL.transcendent') > q('RAR_MUL.chaos') && q('RAR_RANK.transcendent') > q('RAR_RANK.chaos') && q('RAR_RANK.owner') > q('RAR_RANK.transcendent'), '💫 Transcendent: 10 pets, above Chaos (only 👑 Owner is higher)');
 check(q("Object.keys(EGGS).filter(function (k) { return EGGS[k].odds.transcendent > 0; }).join()") === 'chaos' && q("EGGS.chaos.odds.transcendent") === 1, '…only from the 🌪️ Chaos Egg (1%)');
@@ -331,7 +331,7 @@ if (process.env.OWNER_CODE) {   // the real code is only checked when given: OWN
 check(/10,000/.test(q(`ownerAction('coins')`)) && q('S.coins') === 10250 && q('ownerVisit') === true, '🪙 +10,000 coins (and the 👑 button shows for this visit)');
 q(`ownerAction('infcoins'); S.coins = 0;`);
 check(!q(`hatch('cosmic').error`) && q('S.coins') === 0, '♾️ infinite coins: eggs are free');
-check(/1081/.test(q(`ownerAction('allpets')`)) && q('Object.keys(S.pets).length') === 1081, '🐾 every pet (all 1081)');
+check(/1082/.test(q(`ownerAction('allpets')`)) && q('Object.keys(S.pets).length') === 1082, '🐾 every pet (all 1082)');
 q(`ownerAction('maxpets'); ownerAction('bestdeck');`);
 check(q(`Object.values(S.pets).every(function(p){ return p.lvl === MAX_LVL; })`) && q('S.deck.length') === 6, '⭐ max level for every pet, 🃏 best deck');
 check(/every stage/.test(q(`ownerAction('stars')`)) && q('S.stage') === 66 && q('totalStars()') === 198, '⭐⭐⭐ every stage (all 66)');
@@ -658,6 +658,19 @@ const ctxRec = q(`(function () { var c = document.getElementById('game').getCont
 check(q('battle.base[0]') > 0 && ctxRec === 0, '…the summoners draw (2D, every save has its restore) and have health like a base', ctxRec);
 q('battle = null; startStage(1);'); check(!q('isDuel(battle)'), '…the campaign keeps its castles');
 q('battle = null;');
+
+// ---- 👷 the Builder secret (found in REBUILD) ----
+reset(); delete store['daniels-arcade-v1'];
+check(!q('checkBuilderPet()') && !q("owned('masterbuilder')"), 'no Master Builder without the Builder secret');
+check(q("Object.keys(PETS).filter(function (id) { return PETS[id].builder; }).join()") === 'masterbuilder', '…and he never comes out of eggs');
+store['daniels-arcade-v1'] = JSON.stringify({ builderSecret: true });
+check(q('checkBuilderPet()') === true && q("owned('masterbuilder')") && q("S.deck.includes('masterbuilder')"), '👷 Builder secret: the Master Builder joins you (in your deck)');
+check(q('checkBuilderPet()') === false, '…once');
+q("startStage(1); battle.units.push(makeUnit(0, 'masterbuilder', 1, 100, 1)); battle.units[0].summonCd = 1; step();");
+check(q("battle.units.some(function (u) { return u.id === 'brickwall' && u.side === 0; })"), '…in battle he builds 🧱 brick walls');
+q("for (var i = 0; i < 60; i++) step();");
+check(q("battle.units.filter(function (u) { return u.id === 'brickwall'; }).every(function (u) { return Math.abs(u.x - 100) < 40; })"), '…walls stay where they are built');
+q('battle = null;'); delete store['daniels-arcade-v1'];
 
 // ---- screens + drawing ----
 reset();

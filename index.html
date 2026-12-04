@@ -275,6 +275,8 @@ const PETS = {
   doomreaper:  { name: "Doom Reaper",  emoji: "💀", rarity: "forbidden", cost: 10, hp: 17000, dmg: 340, range: 45,  speed: 1.4, rate: 32, splash: 110, lifesteal: 0.5, revives: 2, charge: 3, desc: "⛧ FORBIDDEN — a 3× first strike, steals half the damage it does as health, and comes back TWICE." },
   // 💫 TRANSCENDENT — beyond every other pet
   transcendent: { name: "The Transcendent", emoji: "💫", rarity: "transcendent", cost: 10, hp: 45000, dmg: 600, range: 260, speed: 1.1, rate: 32, fly: true, splash: 200, heal: 300, aura: 0.5, revives: 3, freeze: 80, summon: { id: "@forbidden", every: 480 }, desc: "💫 TRANSCENDENT — beyond every other pet: heals its whole army, +50% damage to friends, freezing star blasts, calls a ⛧ FORBIDDEN pet every 8 s, and comes back THREE times." },
+  // 🏗️ THE BUILDER SECRET (found in REBUILD — ArcadeShop.unlockBuilder): never from eggs
+  masterbuilder: { name: "Master Builder", emoji: "👷", rarity: "celestial", builder: true, cost: 8, hp: 9000, dmg: 120, range: 40, speed: 1.0, rate: 40, shield: 0.4, summon: { id: "brickwall", every: 360 }, desc: "🏗️ BUILDER SECRET — builds a 🧱 BRICK WALL every 6 s that blocks the enemy's pets, and takes 40% less damage." },
   // 🌀 CHAOS
   chaosvortex: { name: "Chaos Vortex", emoji: "🌀", rarity: "chaos", cost: 10, hp: 30000, dmg: 400, range: 200, speed: 1.0, rate: 34, fly: true, splash: 160, freeze: 60, poison: 120, lifesteal: 0.4, revives: 1, summon: { id: "@secret", every: 360 }, desc: "🌀 CHAOS — a storm that swallows armies: freezes, poisons and heals from whole groups, calls a random 🤫 SECRET pet every 6 s, and comes back once." },
   arcadeking: { name: "Arcade King",     emoji: "👑", rarity: "secret", cost: 10, hp: 12000, dmg: 150, range: 120, speed: 1.0, rate: 36, splash: 80, aura: 0.5, heal: 100, summon: { id: "pup", every: 180 }, desc: "🤫 Rules the arcade: +50% damage to friends, heals them, and calls pups." },
@@ -282,6 +284,7 @@ const PETS = {
 };
 // summoned helpers and the bosses (never in eggs)
 const EXTRA = {
+  brickwall: { name: "Brick Wall", emoji: "🧱", hp: 3000, dmg: 0, range: 0, speed: 0, rate: 999, shield: 0.5 },   // (👷 the Master Builder builds these: they just stand and block)
   pup:     { name: "Pup",      emoji: "🐶", hp: 80,  dmg: 10, range: 26,  speed: 1.9, rate: 30 },
   ratling: { name: "Little Rat", emoji: "🐀", hp: 50, dmg: 7, range: 26, speed: 2.1, rate: 26 },
   antling: { name: "Worker Ant", emoji: "🐜", hp: 60, dmg: 8, range: 26, speed: 1.6, rate: 30 },
@@ -419,7 +422,7 @@ for (const [cname, emoji, role, tier, sig, sigText] of CREATURES) for (const [ek
 const ORIG_ELEMENT = { mouse: "wind", bunny: "nature", bee: "toxic", frog: "water", snail: "earth", bird: "wind", fox: "fire", owl: "shadow", snake: "toxic", turtle: "earth", bat: "shadow", penguin: "ice",
   wolf: "storm", unicorn: "light", scorpion: "toxic", octopus: "water", eagle: "storm", puffer: "water", dragon: "fire", lion: "light", trex: "earth", whale: "water", phoenix: "fire", kraken: "shadow",
   sunspirit: "fire", moonspirit: "ice", rainbow: "light", angel: "light", crystal: "earth", volcanot: "fire", starsprite: "light", comet: "storm", planeteater: "shadow", galaxywhale: "water",
-  watcher: "shadow", voidmaw: "shadow", chaosdragon: "fire", doomreaper: "shadow", chaosvortex: "storm", transcendent: "light", arcadeking: "light", danielsummoner: "light", royalguardian: "earth", infinitybeast: "shadow" };
+  masterbuilder: "earth", watcher: "shadow", voidmaw: "shadow", chaosdragon: "fire", doomreaper: "shadow", chaosvortex: "storm", transcendent: "light", arcadeking: "light", danielsummoner: "light", royalguardian: "earth", infinitybeast: "shadow" };
 for (const [id, el] of Object.entries(ORIG_ELEMENT)) {
   const d = PETS[id]; d.element = el;
   d.role = d.heal ? "healer" : d.shield ? "tank" : d.fly && d.range < 60 ? "flyer" : d.range >= 60 ? "shooter" : d.speed >= 1.7 ? "runner" : "fighter";
@@ -739,7 +742,7 @@ function hatch(kind, free, r1, r2) {   // → { id, fresh, shards } or { error }
   if (egg.prestige) return hatchPrestige();
   if (free) { if (!(S.freeEggs[kind] > 0)) return { error: "You have no free egg of that kind." }; S.freeEggs[kind]--; }
   else { if (!canSpend(egg.cost)) return { error: `You need 🪙 ${egg.cost}.` }; spend(egg.cost); }
-  const rar = rollRarity(egg.odds, r1), pool = Object.keys(PETS).filter((id) => PETS[id].rarity === rar && !PETS[id].event);   // (🎃 🎄 event pets: event shop only)
+  const rar = rollRarity(egg.odds, r1), pool = Object.keys(PETS).filter((id) => PETS[id].rarity === rar && !PETS[id].event && !PETS[id].builder);   // (🎃 🎄 event pets: event shop only)
   const id = pool[Math.floor((r2 === undefined ? Math.random() : r2) * pool.length) % pool.length];
   S.hatched = (S.hatched || 0) + 1; questAdd("hatch", 1);
   let out;
@@ -903,7 +906,7 @@ function startSurvival() {
 function survivalWave(bt) {   // the next wave: more pets, rarer and higher level each time
   bt.wave++;
   const rank = Math.min(7, Math.floor(bt.wave / 4)), lvl = Math.min(MAX_LVL, 1 + Math.floor(bt.wave / 3)), n = Math.min(14, 2 + bt.wave);
-  const pool = Object.keys(PETS).filter((id) => RAR_RANK[PETS[id].rarity] <= rank && RAR_RANK[PETS[id].rarity] >= rank - 2 && !PETS[id].event);
+  const pool = Object.keys(PETS).filter((id) => RAR_RANK[PETS[id].rarity] <= rank && RAR_RANK[PETS[id].rarity] >= rank - 2 && !PETS[id].event && !PETS[id].builder);
   for (let i = 0; i < n; i++) { const u = makeUnit(1, pool[Math.floor(bt.rnd() * pool.length)], lvl, BASE_X[1] - 40 - i * 14, i % 3); bt.units.push(u); }
   bt.texts.push({ x: 700, y: 150, t: 100, text: `♾️ WAVE ${bt.wave}!` });
 }
@@ -1356,7 +1359,15 @@ function renderRebirth() {
     toast(doRebirth()); renderRebirth(); renderMenu();
   };
 }
+function checkBuilderPet() {   // 👷 the Builder secret was found (in REBUILD): the Master Builder joins you
+  let on = false; try { on = !!(window.ArcadeShop && ArcadeShop.builderSecret ? ArcadeShop.builderSecret() : JSON.parse(localStorage.getItem("daniels-arcade-v1") || "{}").builderSecret); } catch (e) {}
+  if (!on || S.pets.masterbuilder) return false;
+  S.pets.masterbuilder = { lvl: 1, shards: 0 }; if (S.deck.length < DECK_SIZE) S.deck.push("masterbuilder"); save();
+  try { toast("🏗️ BUILDER SECRET! 👷 The Master Builder joins you — he builds brick walls in battle!"); } catch (e) {}
+  return true;
+}
 function renderMenu() {
+  checkBuilderPet();
   refreshOwnerBtn(); renderEventDecor(); $("rebirthN").textContent = rebirths();
   $("dailyDot").textContent = dailyToClaim() ? "🔴" : "";
   $("petsMax").textContent = Object.keys(PETS).length; $("coins").textContent = infCoins() ? "∞" : S.coins.toLocaleString(); $("stageN").textContent = Math.min(S.stage, TOTAL_STAGES); $("stageMax").textContent = 6 * WORLDS.filter((w, i) => worldOpen(i)).length; $("starsN").textContent = totalStars(); $("petsN").textContent = Object.keys(S.pets).length;
@@ -1397,6 +1408,7 @@ function renderPets() {
 }
 function showPet(id) {
   const d = PETS[id], p = S.pets[id], box = $("petInfo");
+  if (!p && d.builder) { toast("🏗️ A secret pet — find the Builder secret in REBUILD's last level to get him!"); return; }
   if (!p) { toast(d.event ? `${EVENTS[d.event].emoji} A ${EVENTS[d.event].name} event pet — get it in the event shop while ${EVENTS[d.event].name} is on!` : `❓ A ${RARITY[d.rarity].name} pet — hatch eggs to find it!`); return; }
   const m = lvlMul(p.lvl), full = p.lvl >= MAX_LVL;
   box.innerHTML = `<div style="position:sticky;top:0;display:flex;justify-content:flex-end;align-items:flex-start;z-index:2;height:0;overflow:visible"><button class="small red" id="piClose" style="flex:none">✕ Close</button></div>
