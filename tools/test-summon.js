@@ -1,4 +1,4 @@
-// 🐾 Summon Battlers: eggs, levels, deck, battles (pets, powers, bosses, AI), stars, rewards, codes, drawing.
+// 🐾 Summoner Battles: eggs, levels, deck, battles (pets, powers, bosses, AI), stars, rewards, codes, drawing.
 // Run: node tools/test-summon.js
 const fs = require('fs'), vm = require('vm');
 const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
@@ -565,7 +565,7 @@ check(q(`summon(0, 'mouse')`) === false, 'no owner infinite energy in PvP');
 q(`S.infEnergy = false; showBattle(); renderHud();`);
 check(q(`document.getElementById('p2box').style.display`) === 'flex' && /data-sum2/.test(q(`document.getElementById('hand2').innerHTML`)), "Player 2's cards and ⚡ bar show");
 q(`battle.base[0] = 0; step();`);
-check(/PLAYER 2 WINS/.test(q(`document.getElementById('resTitle').textContent`)), 'break a base: that player wins');
+check(/PLAYER 2 WINS/.test(q(`document.getElementById('resTitle').textContent`)) && /Summoners' health/.test(q(`document.getElementById('resText').textContent`)), "beat the other 🧙 summoner: that player wins");
 q('battle = null;');
 
 // ---- 🎃 🎄 events ----
@@ -649,6 +649,15 @@ check(q('S.coins') === Math.round((q('stageInfo(1).coins') + 50 + (q('S.stars[1]
 reset(); q(`startPvP(['frog']);`);
 check(!q('battle.shop') && q('battle.energy[0]') === 5, '…not in ⚔️ PvP (fair play)');
 q('battle = null; delete window.ArcadeShop.abilityValue;');
+
+// ---- 🧙 PvP: summoners, not castles ----
+reset(); q(`startPvP(['frog']);`);
+check(q('isDuel(battle)') && q('SUMMONERS.length') === 2 && q('duelName(battle, 0)') === '🟢 Player 1', '⚔️ PvP: you are 🧙 summoners (not castles)');
+q('for (var i = 0; i < 30; i++) step();');
+const ctxRec = q(`(function () { var c = document.getElementById('game').getContext('2d'), n = 0, s0 = c.save, r0 = c.restore; c.save = function () { n++; }; c.restore = function () { n--; }; draw(); c.save = s0; c.restore = r0; return n; })()`);
+check(q('battle.base[0]') > 0 && ctxRec === 0, '…the summoners draw (2D, every save has its restore) and have health like a base', ctxRec);
+q('battle = null; startStage(1);'); check(!q('isDuel(battle)'), '…the campaign keeps its castles');
+q('battle = null;');
 
 // ---- screens + drawing ----
 reset();

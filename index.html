@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Summon Battlers</title>
+<title>Summoner Battles</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <script src="arcade-shop.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -83,7 +83,7 @@
 
 <!-- 🏠 the menu -->
 <div class="screen on" id="menu">
-  <h1>🐾 Summon Battlers</h1>
+  <h1>🐾 Summoner Battles</h1>
   <div class="sub">Summon your pets and battle! Collect pets from eggs, build your deck of 6, and smash the enemy base.</div>
   <div id="evBanner"><span id="evBannerText"></span><div class="row" style="margin:6px 0 0"><button class="orange" id="btnEvent">🎉 Open the event</button></div></div>
   <div class="row"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">🗺️ Stage <b id="stageN">1</b>/<b id="stageMax">30</b></span><span class="pill">⭐ <b id="starsN">0</b></span><span class="pill">🐾 <b id="petsN">0</b>/<b id="petsMax">1024</b></span></div>
@@ -148,7 +148,7 @@
 <div class="screen" id="pvp" style="background:radial-gradient(circle at 50% 20%,#c0392b,#1b1035 70%)">
   <h2>⚔️ PvP — two players, one screen</h2>
   <div class="row" style="margin:0 0 6px"><button class="orange small" id="pvpTo2">📱 Got 2 phones or computers? Play on 2 devices instead</button></div>
-  <div class="sub">Player 1 uses YOUR deck (left side, keys 1–6). Player 2 picks 6 pets below (right side, keys 7 8 9 0 - =). Tap cards or use the keys!</div>
+  <div class="sub">You're not castles here — you're 🧙 SUMMONERS! Break the other summoner's health to win. Player 1 🧙‍♂️ uses YOUR deck (left side, keys 1–6). Player 2 picks 6 pets below (right side, keys 7 8 9 0 - =). Tap cards or use the keys!</div>
   <div class="sub" id="pvpSub" style="font-weight:900"></div>
   <div class="grid" id="pvpGrid"></div>
   <div class="row"><button class="small" id="pvpRandom">🎲 Random 6</button><button class="green" id="pvpGo">⚔️ FIGHT!</button><button class="small" data-back>⬅ Back</button></div>
@@ -161,7 +161,7 @@
 <div class="screen" id="online" style="background:radial-gradient(circle at 50% 20%,#1e9e6a,#1b1035 70%)">
   <h2>📱 PvP on 2 devices</h2>
   <div class="sub">Battle a friend on <b>another phone, tablet or computer</b> — in the same room or far away. You each bring your own deck of 6 and your own levels.</div>
-  <div class="sub" style="text-align:left;max-width:520px">1️⃣ One player taps <b>Make a battle code</b>.<br>2️⃣ The other player opens Summon Battlers on their device, taps <b>📱 PvP — 2 devices</b>, types the code and taps <b>Join</b>.<br>3️⃣ FIGHT! Your base is always on the left on your own screen.</div>
+  <div class="sub" style="text-align:left;max-width:520px">1️⃣ One player taps <b>Make a battle code</b>.<br>2️⃣ The other player opens Summoner Battles on their device, taps <b>📱 PvP — 2 devices</b>, types the code and taps <b>Join</b>.<br>3️⃣ FIGHT! You're a 🧙 summoner — protect yourself! You're always on the left on your own screen.</div>
   <div class="row"><button class="green" id="olHost">Make a battle code</button></div>
   <div class="row"><input id="olCode" maxlength="5" placeholder="CODE"><button id="olJoin">Join</button></div>
   <div class="sub" id="olMsg" style="font-weight:900;font-size:1.05rem;min-height:1.5em"></div>
@@ -828,7 +828,7 @@ function ownerAction(act, arg) {
     if (act === "mutone") { const k = rollMutation(id); if (!k) return "It already has every mutation."; addMutation(id, k, true); save(); return `🧬 +${MUTATIONS[k].emoji} ${MUTATIONS[k].name} (now ${mutsOf(id).length})`; }
     S.pets[id].muts = []; save(); return `🧹 ${PETS[id].name}'s mutations cleared`;
   }
-  if (act === "titles") { ["sb-summoner", "sb-mythic", "sb-champion"].forEach((t) => earnTitle(t)); return "🏅 All 3 Summon Battlers arcade titles"; }
+  if (act === "titles") { ["sb-summoner", "sb-mythic", "sb-champion"].forEach((t) => earnTitle(t)); return "🏅 All 3 Summoner Battles arcade titles"; }
   if (act === "codes") { S.codes = []; save(); return "🎁 Every code works again"; }
   if (act === "reset") { const keepOwner = S.owner, fromGrant = S.ownerFromGrant; S = freshSave(); S.owner = keepOwner; if (fromGrant) S.ownerFromGrant = true; save(); return "🔄 Started over (you're still the owner)"; }
   return "?";
@@ -857,7 +857,7 @@ function makeUnit(side, id, lvl, x, lane) {
            summonCd: d.summon ? d.summon.every : 0, revived: false, lvl, ab, abCd: 0 };
 }
 const has = (u, a) => !!(u.ab && u.ab.has(a));
-// ---- ⚡ THE ARCADE'S ABILITIES for Summon Battlers (learned in the arcade's 🛒 shop, up to 3 switched on in the ⚡ bar).
+// ---- ⚡ THE ARCADE'S ABILITIES for Summoner Battles (learned in the arcade's 🛒 shop, up to 3 switched on in the ⚡ bar).
 // They work in the campaign, boss, Survival and event fights — not in PvP or online (those stay fair).
 if (window.ArcadeShop && ArcadeShop.setGame) ArcadeShop.setGame("summon");
 const shopBoost = (k) => { try { const v = window.ArcadeShop && ArcadeShop.abilityValue ? Number(ArcadeShop.abilityValue(k, "summon")) : 0; return v > 0 ? v : 0; } catch (e) { return 0; } };
@@ -1220,7 +1220,7 @@ function baseShoot(bt) {
     for (const o of bt.units) if (o.hp > 0 && o.side !== side) { const d = Math.abs(o.x - BASE_X[side]); if (d < bd) { bd = d; tg = o; } }
     if (!tg) continue;
     bt.baseCd[side] = BASE_RATE; hurt(bt, tg, baseDmg(bt, side));
-    bt.shots.push({ x: BASE_X[side], y: 200, tx: tg.x, ty: tg.y, t: 10, col: side ? "#ff7675" : "#55efc4" });
+    bt.shots.push({ x: BASE_X[side], y: 200, tx: tg.x, ty: tg.y, t: 10, col: isDuel(bt) ? (side ? "#fd79a8" : "#a29bfe") : side ? "#ff7675" : "#55efc4" });   // (🧙 summoners shoot magic)
   }
 }
 function starsFor(bt) { const left = bt.base[0] / bt.baseMax[0]; return 1 + (left >= 0.5 ? 1 : 0) + (left >= 0.9 ? 1 : 0); }
@@ -1231,7 +1231,7 @@ function endBattle(giveUp) {
     bt.over = true;
     const p1 = giveUp ? false : bt.base[1] <= 0 ? true : bt.base[0] <= 0 ? false : bt.base[0] >= bt.base[1];
     S.coins += 25; const ev = giveUp ? "" : addEventCur(2); save();
-    showResult(giveUp ? "🏳️ Player 1 gave up — 🔴 Player 2 wins!" : p1 ? "🏆 🟢 PLAYER 1 WINS!" : "🏆 🔴 PLAYER 2 WINS!", `Great battle! 🪙 +25 for playing${ev}. Bases left: 🟢 ${Math.max(0, Math.ceil(bt.base[0]))} · 🔴 ${Math.max(0, Math.ceil(bt.base[1]))}`, false);
+    showResult(giveUp ? "🏳️ Player 1 gave up — 🔴 Player 2 wins!" : p1 ? "🏆 🟢 PLAYER 1 WINS!" : "🏆 🔴 PLAYER 2 WINS!", `Great battle! 🪙 +25 for playing${ev}. Summoners' health left: 🧙‍♂️ ${Math.max(0, Math.ceil(bt.base[0]))} · 🧙‍♀️ ${Math.max(0, Math.ceil(bt.base[1]))}`, false);
     return;
   }
   if (bt.st.event) {   // 🎃 🎄 the event boss
@@ -1631,6 +1631,10 @@ function stamp(text, x, y, px) {   // emoji drawn once into a little picture, th
   if (!c) { if (SPR.size > 400) SPR.clear(); c = document.createElement("canvas"); c.width = c.height = Math.ceil(px * 1.4); const g = c.getContext("2d"); g.font = `${px}px serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, c.width / 2, c.height / 2); SPR.set(key, c); }
   ctx.drawImage(c, x - c.width / 2, y - c.height / 2);
 }
+// ⚔️ PvP and 📱 2-device fights: each player IS a summoner (not a castle) — the same health and magic bolts as a base.
+const SUMMONERS = ["🧙‍♂️", "🧙‍♀️"];
+const isDuel = (bt) => !!(bt && (bt.pvp || bt.online));
+const duelName = (bt, i) => (bt.pvp ? (i ? "🔴 Player 2" : "🟢 Player 1") : i === (bt.guest ? 1 : 0) ? "You" : (NETS.friendName || "Friend"));
 function draw() {
   const bt = battle, cw = innerWidth, ch = innerHeight;
   ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
@@ -1642,14 +1646,25 @@ function draw() {
   ctx.save(); ctx.translate(offX, offY); ctx.scale(sc, sc);
   ctx.fillStyle = wd.ground; ctx.fillRect(-2000, 215, W + 4000, 400);
   ctx.fillStyle = "rgba(0,0,0,.08)"; for (const y of LANES) ctx.fillRect(0, y + 14, W, 4);
-  // bases
+  // bases — or, in ⚔️ PvP, the two 🧙 SUMMONERS themselves (floating, with a magic glow)
+  const summonerDraw = (i) => {
+    const x = X(BASE_X[i]), bob = Math.sin((bt.frame + i * 40) / 18) * 6, col = i !== me ? "255,107,107" : "85,239,196";
+    const glow = ctx.createRadialGradient(x, 250, 4, x, 250, 70); glow.addColorStop(0, `rgba(${col},.55)`); glow.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.ellipse(x, 250, 70, 26, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(x, 215 + bob); if (X(BASE_X[i]) < W / 2) ctx.scale(-1, 1); stamp(SUMMONERS[i], 0, 0, 96); ctx.restore();   // (faces the other side, like the pets)
+    if ((bt.baseCd || [0, 0])[i] > BASE_RATE - 8) stamp("✨", x + (X(BASE_X[i]) < W / 2 ? 34 : -34), 190 + bob, 26);   // casting
+    const f = Math.max(0, bt.base[i] / bt.baseMax[i]), lx = Math.max(95, Math.min(W - 95, x));   // (label and bar kept on screen)
+    ctx.fillStyle = "#2d3436"; ctx.fillRect(lx - 55, 140, 110, 10); ctx.fillStyle = i !== me ? "#ff6b6b" : "#55efc4"; ctx.fillRect(lx - 55, 140, 110 * f, 10);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 14px Nunito, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`${duelName(bt, i)} · ❤️ ${Math.max(0, Math.ceil(bt.base[i])).toLocaleString()}`, lx, 133);
+  };
   const baseDraw = (i, emo) => {
     const x = X(BASE_X[i]); stamp(emo, x, 230, 90);
     const f = isFinite(bt.base[i]) ? bt.base[i] / (i ? bt.st.baseHp : bt.baseMax[0]) : 1;   // (♾️ survival: their base can't break)
     ctx.fillStyle = "#2d3436"; ctx.fillRect(x - 55, 150, 110, 10); ctx.fillStyle = i !== me ? "#ff6b6b" : "#55efc4"; ctx.fillRect(x - 55, 150, 110 * Math.max(0, f), 10);
     ctx.fillStyle = "#fff"; ctx.font = "bold 14px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.fillText(Math.ceil(bt.base[i]).toLocaleString(), x, 145);
   };
-  baseDraw(me, "🏰"); baseDraw(1 - me, "🏯");
+  if (isDuel(bt)) { summonerDraw(me); summonerDraw(1 - me); } else { baseDraw(me, "🏰"); baseDraw(1 - me, "🏯"); }
   for (const s of bt.shots) { ctx.strokeStyle = s.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(s.x), s.y - 20); ctx.lineTo(X(s.tx), s.ty - 20); ctx.stroke(); }
   for (const u of [...bt.units].sort((a, b) => a.y - b.y)) {
     if (u.hp <= 0) continue;
@@ -1692,6 +1707,7 @@ function init3D() {
       scene.add(g); return g; };
     const bases = [castle(0xdfe6e9), castle(0x636e72)];
     T3 = { ok: true, renderer, scene, camera, ground, bases, units: new Map(), tex: new Map(), extra: [], bars: [] };
+    T3.summoners = SUMMONERS.map((e) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTex(e), transparent: true })); sp.scale.set(13, 13, 1); sp.visible = false; scene.add(sp); return sp; });   // (⚔️ PvP)
     for (let i = 0; i < 2; i++) { const bg = barSprite(0x2d3436), fg = barSprite(0x55efc4); scene.add(bg); scene.add(fg); T3.bars.push([bg, fg]); }
     return true;
   } catch (e) { T3 = { ok: false }; return false; }
@@ -1715,6 +1731,8 @@ function render3D() {
   // bases and their health
   for (let i = 0; i < 2; i++) {
     const [bx] = to3(BASE_X[i], 300); R.bases[i].position.set(bx, 0, 0);
+    const duel = isDuel(bt); R.bases[i].visible = !duel; R.summoners[i].visible = duel;   // 🧙 PvP: a summoner instead of a castle
+    if (duel) R.summoners[i].position.set(bx, 6.5 + Math.sin((bt.frame + i * 40) / 18) * 0.6, 0);
     R.bases[i].children[0].material.color.set(i === me ? 0xdfe6e9 : 0x636e72);
     const f = isFinite(bt.base[i]) ? Math.max(0, bt.base[i] / (i ? bt.st.baseHp : bt.baseMax[0])) : 1, [bg, fg] = R.bars[i];
     bg.position.set(bx - 5 * camZ, 14.5, 0); bg.scale.set(10, 0.8, 1); fg.position.copy(bg.position); fg.scale.set(10 * f, 0.8, 1); fg.material.color.set(i === me ? 0x55efc4 : 0xff6b6b);   // (bars grow from the screen-left edge)
@@ -1779,6 +1797,6 @@ window.nullpState = () => ({ rebirths: rebirths(), event: eventNow() ? eventNow(
 load(); resize(); renderMenu(); save(); $("btn3d").textContent = `🎲 3D mode: ${S.mode3d ? "ON" : "off"}`;
 requestAnimationFrame(frame);
 </script>
-<script defer src="nullp-widget.js" data-game="Summon Battlers"></script>
+<script defer src="nullp-widget.js" data-game="Summoner Battles"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🐾 Summon Battlers
+# 🐾 Summoner Battles
 
 **Hatch pets from eggs, build a deck of 6 and summon them into battle.**
 
