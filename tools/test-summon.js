@@ -676,12 +676,15 @@ check(q("battle.units.some(function (u) { return u.id === 'builtbot' && u.side =
 q("var __bot = battle.units.find(function (u) { return u.id === 'builtbot'; }); battle.rnd = function () { return 0.5; }; while (battle.frame % FPS) step(); step(); for (var i = 0; i < 59; i++) step();");
 check(q('__bot.sparkUntil') >= q('battle.frame'), '…every second, a 60% chance it SPARKS');
 check(q('clickBattle(__bot.x + 200, __bot.y, false)') === false, '…clicking somewhere else does nothing');
+q("window.__bots = []; window.ArcadeShop = Object.assign(window.ArcadeShop || {}, { foundBot: function (id) { __bots.push(id); return true; } });");
 check(q('clickBattle(__bot.x, __bot.y, false)') === true && q('battle.paused') === true && /BLOWN MY COVER/.test(q("document.getElementById('robotTalkLine').textContent")), '…click it right after: "You\'ve BLOWN MY COVER!" (the battle pauses)');
 const lines = q('ROBOT_STORY.length'), dmg0 = q('__bot.dmg');
 q(`for (var i = 0; i < ROBOT_STORY.length - 1; i++) document.getElementById('robotTalkNext').onclick();`);
 check(/invasion/i.test(q('ROBOT_STORY.join(" ")')) && /crystal/.test(q('ROBOT_STORY.join(" ")')), '…it tells you about the ROBOT INVASION (' + lines + ' lines)');
 q(`document.getElementById('robotTalkNext').onclick();`);
 check(!q('battle.paused') && q('__bot.dmg') === dmg0 * 1.5 && q('S.robotConfessed') === true, '…then back to the battle — and the bot is LOYAL (+50% damage)');
+check(q('__bots.join()') === 'builderbot', '…🕵️ it counts as a bot found for Robert\'s bot hunt');
+check(q('eggTap()') === false && q('eggTap(), eggTap(), eggTap()') === false && q('eggTap()') === true && q('__bots.join()') === 'builderbot,eggbot', '🥚 tap the egg pictures 5 times: tick… tick… an 🤖 Egg Bot!');
 q('battle.rnd = function () { return 0.9; }; __bot.sparkUntil = 0;');
 check(q('clickBattle(__bot.x, __bot.y, false)') === false, 'no spark, no confession');
 q('battle = null;'); delete store['daniels-arcade-v1'];

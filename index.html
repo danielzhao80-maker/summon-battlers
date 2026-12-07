@@ -1165,6 +1165,7 @@ function robotConfess(bt, bot) {
     box.style.display = "none"; bt.paused = false;
     if (bot && bot.hp > 0) { bot.dmg *= 1.5; bt.texts.push({ x: bot.x, y: bot.y - 50, t: 90, text: "🤖 LOYAL! +50% damage" }); }   // it's on your side now
     if (!S.robotConfessed) { S.robotConfessed = true; save(); try { toast("🤖 You know about the ROBOT INVASION now…"); } catch (e) {} }
+    try { window.ArcadeShop && ArcadeShop.foundBot && ArcadeShop.foundBot("builderbot"); } catch (e) {}   // 🕵️ (Robert's bot hunt)
   };
   box.style.display = "flex"; line();
   return true;
@@ -1495,6 +1496,17 @@ function renderEggs() {
   };
   $("eggGrid").querySelectorAll("[data-egg]").forEach((b) => (b.onclick = () => go(b.dataset.egg, false)));
   $("eggGrid").querySelectorAll("[data-free]").forEach((b) => (b.onclick = () => go(b.dataset.free, true)));
+  $("eggGrid").querySelectorAll(".card:not(.locked) .e").forEach((e) => (e.onclick = eggTap));
+}
+// 🥚 One of the eggs is TICKING… tap the egg pictures 5 times and an 🤖 Egg Bot pops out (Robert's bot hunt).
+let eggTaps = 0;
+function eggTap() {
+  eggTaps++;
+  if (eggTaps < 5) { $("eggShow").textContent = "🥚"; $("eggMsg").textContent = "tick… ".repeat(eggTaps).trim(); return false; }
+  eggTaps = 0; $("eggShow").textContent = "🤖";
+  $("eggMsg").innerHTML = `<span style="color:#74b9ff">🤖 BZZT! That egg was a ROBOT — an Egg Bot, spying on your pets!</span>`;
+  try { window.ArcadeShop && ArcadeShop.foundBot && ArcadeShop.foundBot("eggbot"); } catch (e) {}
+  return true;
 }
 // ---- 🌐 ONLINE FIGHT (PeerJS). The HOST runs the battle (it's side 0, its friend side 1) and sends what's
 // happening 10 times a second; the GUEST shows it (flipped, so everyone's own base is on the LEFT) and sends the
