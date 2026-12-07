@@ -666,10 +666,24 @@ check(q("Object.keys(PETS).filter(function (id) { return PETS[id].builder; }).jo
 store['daniels-arcade-v1'] = JSON.stringify({ builderSecret: true });
 check(q('checkBuilderPet()') === true && q("owned('masterbuilder')") && q("S.deck.includes('masterbuilder')"), '👷 Builder secret: the Master Builder joins you (in your deck)');
 check(q('checkBuilderPet()') === false, '…once');
-q("startStage(1); battle.units.push(makeUnit(0, 'masterbuilder', 1, 100, 1)); battle.units[0].summonCd = 1; step();");
+q("startStage(1); battle.rnd = function () { return 0.9; }; battle.units.push(makeUnit(0, 'masterbuilder', 1, 100, 1)); battle.units[0].summonCd = 1; step();");
 check(q("battle.units.some(function (u) { return u.id === 'brickwall' && u.side === 0; })"), '…in battle he builds 🧱 brick walls');
 q("for (var i = 0; i < 60; i++) step();");
 check(q("battle.units.filter(function (u) { return u.id === 'brickwall'; }).every(function (u) { return Math.abs(u.x - 100) < 40; })"), '…walls stay where they are built');
+// 🤖 sometimes he builds a ROBOT, which sparks — click it right after and it confesses
+q("battle.rnd = function () { return 0.1; }; battle.units[0].summonCd = 1; step();");
+check(q("battle.units.some(function (u) { return u.id === 'builtbot' && u.side === 0; })"), '👷 30% of builds: a 🤖 Builder Bot instead of a wall');
+q("var __bot = battle.units.find(function (u) { return u.id === 'builtbot'; }); battle.rnd = function () { return 0.5; }; while (battle.frame % FPS) step(); step(); for (var i = 0; i < 59; i++) step();");
+check(q('__bot.sparkUntil') >= q('battle.frame'), '…every second, a 60% chance it SPARKS');
+check(q('clickBattle(__bot.x + 200, __bot.y, false)') === false, '…clicking somewhere else does nothing');
+check(q('clickBattle(__bot.x, __bot.y, false)') === true && q('battle.paused') === true && /BLOWN MY COVER/.test(q("document.getElementById('robotTalkLine').textContent")), '…click it right after: "You\'ve BLOWN MY COVER!" (the battle pauses)');
+const lines = q('ROBOT_STORY.length'), dmg0 = q('__bot.dmg');
+q(`for (var i = 0; i < ROBOT_STORY.length - 1; i++) document.getElementById('robotTalkNext').onclick();`);
+check(/invasion/i.test(q('ROBOT_STORY.join(" ")')) && /crystal/.test(q('ROBOT_STORY.join(" ")')), '…it tells you about the ROBOT INVASION (' + lines + ' lines)');
+q(`document.getElementById('robotTalkNext').onclick();`);
+check(!q('battle.paused') && q('__bot.dmg') === dmg0 * 1.5 && q('S.robotConfessed') === true, '…then back to the battle — and the bot is LOYAL (+50% damage)');
+q('battle.rnd = function () { return 0.9; }; __bot.sparkUntil = 0;');
+check(q('clickBattle(__bot.x, __bot.y, false)') === false, 'no spark, no confession');
 q('battle = null;'); delete store['daniels-arcade-v1'];
 
 // ---- screens + drawing ----

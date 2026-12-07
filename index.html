@@ -197,6 +197,14 @@
     <div id="p2box" style="display:none;flex-direction:column;align-items:center;gap:6px"><div class="pill">🔴 Player 2 · keys 7 8 9 0 - =</div><div id="energy2" style="width:min(420px,44vw);height:18px;background:rgba(0,0,0,.5);border:2px solid #fff;border-radius:12px;overflow:hidden;position:relative"><i id="energyFill2" style="display:block;height:100%;background:linear-gradient(90deg,#ff7675,#fd79a8)"></i><b id="energyTxt2" style="position:absolute;inset:0;text-align:center;font-size:.8rem;line-height:14px"></b></div><div id="hand2" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"></div></div>
   </div></div>
 <div id="toast"></div>
+<!-- 🤖 the Builder Bot's confession (click it right after it sparks) -->
+<div id="robotTalk" style="display:none;position:fixed;inset:0;z-index:40;background:rgba(5,8,20,.82);align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="cursor:default;max-width:520px;width:100%;text-align:left;background:#14202b;border-color:#00d2d3">
+    <div class="n" style="font-size:1.15rem">🤖 THE BUILDER BOT</div>
+    <div class="d" id="robotTalkLine" style="font-size:1rem;min-height:4.5em;margin:10px 0;line-height:1.5"></div>
+    <div class="row" style="justify-content:space-between;margin:0"><span class="d" id="robotTalkN"></span><button class="green" id="robotTalkNext">Next ▶</button></div>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -285,6 +293,7 @@ const PETS = {
 // summoned helpers and the bosses (never in eggs)
 const EXTRA = {
   brickwall: { name: "Brick Wall", emoji: "🧱", hp: 3000, dmg: 0, range: 0, speed: 0, rate: 999, shield: 0.5 },   // (👷 the Master Builder builds these: they just stand and block)
+  builtbot: { name: "Builder Bot", emoji: "🤖", hp: 1500, dmg: 40, range: 30, speed: 1.0, rate: 35 },   // (👷 sometimes builds one — it SPARKS…)
   pup:     { name: "Pup",      emoji: "🐶", hp: 80,  dmg: 10, range: 26,  speed: 1.9, rate: 30 },
   ratling: { name: "Little Rat", emoji: "🐀", hp: 50, dmg: 7, range: 26, speed: 2.1, rate: 26 },
   antling: { name: "Worker Ant", emoji: "🐜", hp: 60, dmg: 8, range: 26, speed: 1.6, rate: 30 },
@@ -1123,9 +1132,52 @@ function hurt(bt, t, dmg, from) {
     bt.fx.push({ x: t.x, y: t.y, t: 18, r: 20 });
   }
 }
+// 🤖 THE BUILDER BOT: when the 👷 Master Builder builds, 30% of the time it's a robot instead of a wall. Every second the robot
+// has a 60% chance to SPARK — click it right after (within half a second) and it admits you've blown its cover, and tells you
+// about the robot invasion.
+const BOT_CHANCE = 0.3, SPARK_CHANCE = 0.6, SPARK_WINDOW = 30;
+function sparkTick(bt) {
+  if (bt.frame % FPS) return;
+  for (const u of bt.units) if (u.id === "builtbot" && u.hp > 0 && bt.rnd() < SPARK_CHANCE) {
+    u.sparkUntil = bt.frame + SPARK_WINDOW;
+    bt.shots.push({ x: u.x - 8, y: u.y - 30, tx: u.x + 10, ty: u.y - 12, t: 8, col: "#fff59d" });
+  }
+}
+const ROBOT_STORY = [
+  "*bzzt* …you saw that spark, didn't you? Ugh. You've BLOWN MY COVER!",
+  "Fine. I'm not just a builder bot. I'm a scout — like the dealer in the roulette room, the one with the cyborg head.",
+  "There are thousands of us. We hide inside toys, old TVs, building sites… waiting for the signal.",
+  "The signal comes through the screens. When every screen shows the red eye, the robot invasion begins.",
+  "Our makers want the crystal — the one Daniel and Robert are protecting in REBUILD. With it they can wake every machine at once: every mech, every dealer, every bot like me.",
+  "But… YOU summoned me, Summoner. Your builder built me. Maybe I don't have to follow the signal.",
+  "So I'll fight for you. And when the red eye opens on the TVs… we'll be ready. Keep it secret. 🤖",
+];
+function robotConfess(bt, bot) {
+  if (!bt || bt.online || document.getElementById("robotTalk").style.display === "flex") return false;
+  bt.paused = true; let i = 0;
+  const box = document.getElementById("robotTalk"), line = () => {
+    document.getElementById("robotTalkLine").textContent = ROBOT_STORY[i];
+    document.getElementById("robotTalkN").textContent = `${i + 1} / ${ROBOT_STORY.length}`;
+    document.getElementById("robotTalkNext").textContent = i < ROBOT_STORY.length - 1 ? "Next ▶" : "⚔️ Back to the battle";
+  };
+  document.getElementById("robotTalkNext").onclick = () => {
+    if (++i < ROBOT_STORY.length) return line();
+    box.style.display = "none"; bt.paused = false;
+    if (bot && bot.hp > 0) { bot.dmg *= 1.5; bt.texts.push({ x: bot.x, y: bot.y - 50, t: 90, text: "🤖 LOYAL! +50% damage" }); }   // it's on your side now
+    if (!S.robotConfessed) { S.robotConfessed = true; save(); try { toast("🤖 You know about the ROBOT INVASION now…"); } catch (e) {} }
+  };
+  box.style.display = "flex"; line();
+  return true;
+}
+function clickBattle(wx, wy, anywhere) {   // a click on the field: a Builder Bot that has JUST sparked?
+  const bt = battle; if (!bt || bt.over || bt.paused) return false;
+  const bot = bt.units.find((u) => u.id === "builtbot" && u.hp > 0 && (u.sparkUntil || 0) >= bt.frame && (anywhere || (Math.abs(u.x - wx) < 45 && Math.abs(u.y - wy) < 55)));
+  return bot ? robotConfess(bt, bot) : false;
+}
 function step() {
   const bt = battle; if (!bt || bt.over || bt.paused) return;
   bt.frame++;
+  sparkTick(bt);   // 🤖
   const dbl = bt.frame > BATTLE_TIME - 60 * FPS && !bt.survival ? 2 : 1;   // ⚡×2 in the last minute
   if (dbl === 2 && !bt.dblSaid) { bt.dblSaid = true; bt.texts.push({ x: 500, y: 120, t: 150, text: "⚡ DOUBLE ENERGY — last minute!" }); }
   if (S.infEnergy && !bt.online && !bt.pvp) bt.energy[0] = MAX_ENERGY;   // 👑 ⚡ infinite energy
@@ -1157,6 +1209,7 @@ function step() {
     if (d.summon && --u.summonCd <= 0) {
       u.summonCd = d.summon.every;
       let sid = d.summon.id;
+      if (sid === "brickwall" && bt.rnd() < BOT_CHANCE) { sid = "builtbot"; bt.texts.push({ x: u.x, y: u.y - 50, t: 50, text: "👷 built a 🤖 ROBOT!" }); }   // 🤖
       if (sid[0] === "@") { const r = sid.slice(1), pool = Object.keys(PETS).filter((k) => PETS[k].rarity === r); sid = pool[Math.floor(bt.rnd() * pool.length)]; bt.texts.push({ x: u.x, y: u.y - 50, t: 50, text: `${d.emoji} ${PETS[sid].emoji} SUMMONED!` }); }   // 🧙‍♂️ (@legendary) · 🌀 (@secret)
       bt.units.push(makeUnit(u.side, sid, u.lvl, u.x - dir * 10, u.lane));
     }
@@ -1636,6 +1689,9 @@ $("codeIn").addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key 
 const cv = $("game"), ctx = cv.getContext("2d");
 function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
 addEventListener("resize", resize);
+// 🤖 clicks on the battle field (2D: on the bot; 3D: anywhere, while a bot is sparking)
+cv.addEventListener("pointerdown", (e) => { const b = battle; if (!b) return; let wx = (e.clientX - offX) / sc; const wy = (e.clientY - offY) / sc; if (b.guest) wx = W - wx; clickBattle(wx, wy, false); });
+document.getElementById("game3d").addEventListener("pointerdown", () => clickBattle(0, 0, true));
 let sc = 1, offX = 0, offY = 0;
 const SPR = new Map();
 function stamp(text, x, y, px) {   // emoji drawn once into a little picture, then stamped (fast)
@@ -1685,6 +1741,7 @@ function draw() {
     ctx.save(); ctx.translate(ux, y); if (mine) ctx.scale(-1, 1); stamp(d.emoji, 0, 0, size); ctx.restore();
     if (d.element) stamp(ELEMENTS[d.element].emoji, ux + size * 0.38, y - size * 0.3, 14);   // its element
     if (u.burn > 0) stamp("🔥", ux - size * 0.35, y - size * 0.3, 12);
+    if ((u.sparkUntil || 0) >= bt.frame) stamp("⚡", ux + size * 0.4, y - size * 0.45, 20);   // 🤖 a spark — click it now!
     ctx.strokeStyle = mine ? "#55efc4" : "#ff6b6b"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ux, y + size * 0.45, 6, 0, Math.PI * 2); ctx.stroke();
     if (u.frozen > 0) { ctx.fillStyle = "rgba(116,185,255,.4)"; ctx.beginPath(); ctx.arc(ux, y, size * 0.55, 0, Math.PI * 2); ctx.fill(); }
     if (u.poison > 0) { ctx.fillStyle = "rgba(68,189,50,.35)"; ctx.beginPath(); ctx.arc(ux, y, size * 0.45, 0, Math.PI * 2); ctx.fill(); }
