@@ -139,7 +139,7 @@ const run = (n, max) => q(`(function(){ var i = 0; while (battle && !battle.over
 
 // ---- start ----
 reset();
-check(q('Object.keys(PETS).length') === 1082 && q('Object.keys(S.pets).length') === 4 && q('S.deck.length') === 4 && q('S.coins') === 250, 'a new player: 1082 pets (24 + 47 top-rarity + 3 👑 owner-only + 1000 elemental + 8 🎃🎄 event), 4 to start with, 🪙 250');
+check(q('Object.keys(PETS).length') === 1083 && q('Object.keys(S.pets).length') === 4 && q('S.deck.length') === 4 && q('S.coins') === 250, 'a new player: 1083 pets (24 + 47 top-rarity + 3 👑 owner-only + 1000 elemental + 8 🎃🎄 event + the 👑 Bot King), 4 to start with, 🪙 250');
 check(JSON.stringify(q('RAR_ORDER')) === JSON.stringify(['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'divine', 'celestial', 'secret', 'forbidden', 'chaos', 'transcendent', 'owner']), '13 rarities: Common … 🤫 Secret, ⛧ Forbidden, 🌀 Chaos, 💫 Transcendent and 👑 Owner');
 check(q("Object.values(PETS).filter(function (p) { return p.rarity === 'transcendent'; }).length") === 10 && q('RAR_MUL.transcendent') > q('RAR_MUL.chaos') && q('RAR_RANK.transcendent') > q('RAR_RANK.chaos') && q('RAR_RANK.owner') > q('RAR_RANK.transcendent'), '💫 Transcendent: 10 pets, above Chaos (only 👑 Owner is higher)');
 check(q("Object.keys(EGGS).filter(function (k) { return EGGS[k].odds.transcendent > 0; }).join()") === 'chaos' && q("EGGS.chaos.odds.transcendent") === 1, '…only from the 🌪️ Chaos Egg (1%)');
@@ -161,9 +161,9 @@ check(q('CREATURES.length') === 50 && q(`new Set(CREATURES.map(function(c){ retu
 check(q(`CREATURES.every(function(c){ return c[4] && Object.keys(c[4]).length && c[5]; })`), 'every new creature has its own signature power');
 check(q("PETS['shadow-vampire'].lifesteal") === 0.6 && q("PETS['fire-robot'].boom.dmg") > 300 && /NINE LIVES/.test(q("PETS['ice-blackcat'].desc")), '…e.g. 🧛 Blood Bite, 🤖 Self-Destruct, 🐈‍⬛ Nine Lives');
 check(q('ANIMALS.length') === 50 && q('Object.keys(ELEMENTS).length') === 10 && q("PETS['fire-cat'].name") === 'Fire Cat' && q("PETS['light-tiger'].rarity") === 'mythic' && q("PETS['fire-cat'].rarity") === 'uncommon' && q("PETS['nature-cat'].rarity") === 'common', '50 animals × 10 elements ("Fire Cat"); a ✨ Light Tiger is Mythic, a Fire Cat Uncommon, a Nature Cat Common');
-const rc = JSON.parse(q(`JSON.stringify(RAR_ORDER.map(function(r){ return Object.values(PETS).filter(function(p){ return p.rarity === r; }).length; }))`));
+const rc = JSON.parse(q(`JSON.stringify(RAR_ORDER.map(function(r){ return Object.values(PETS).filter(function(p){ return p.rarity === r && !p.botKing; }).length; }))`));
 check(rc[3] > rc[4] && rc[4] > rc[5] && rc[5] > rc[6] && rc[6] > rc[7] && rc[7] > rc[8] && rc[8] === 3 && rc[9] === 12 && rc[10] === 11 && rc[11] === 10, 'from Epic to Secret: the rarer, the fewer — then 12 Forbidden, 11 Chaos, 10 Transcendent: ' + rc.join(' / '));
-check(q(`Object.values(PETS).every(function(p){ return p.element && p.role && p.hp > 0 && p.dmg > 0 && p.cost >= 2 && p.cost <= 10; })`), 'every pet has an element, a role and sensible stats');
+check(q(`Object.values(PETS).every(function(p){ return p.element && p.role && p.hp > 0 && p.dmg > 0 && (p.botKing ? p.cost === 0 : p.cost >= 2 && p.cost <= 10); })`), 'every pet has an element, a role and sensible stats (the 👑 Bot King is free)');
 check(q(`PETS['light-tiger'].hp`) > q(`PETS['fire-cat'].hp`) * 2, 'rarer pets are stronger');
 check(['common', 'rare', 'epic', 'legendary', 'mythic'].every((r) => q(`Object.values(PETS).filter(function(p){ return p.rarity === '${r}'; }).length`) > 0), 'pets of every rarity (Common → Mythic)');
 check(q('STAGES') === 30 && q('stageInfo(6).boss') === true && q('stageInfo(7).boss') === false && q('stageInfo(30).bossId') === 'voidlord' && q('stageInfo(13).worldDef.name') === 'Ice', '30 stages in 5 worlds, a boss every 6th');
@@ -331,7 +331,7 @@ if (process.env.OWNER_CODE) {   // the real code is only checked when given: OWN
 check(/10,000/.test(q(`ownerAction('coins')`)) && q('S.coins') === 10250 && q('ownerVisit') === true, '🪙 +10,000 coins (and the 👑 button shows for this visit)');
 q(`ownerAction('infcoins'); S.coins = 0;`);
 check(!q(`hatch('cosmic').error`) && q('S.coins') === 0, '♾️ infinite coins: eggs are free');
-check(/1082/.test(q(`ownerAction('allpets')`)) && q('Object.keys(S.pets).length') === 1082, '🐾 every pet (all 1082)');
+check(/1083/.test(q(`ownerAction('allpets')`)) && q('Object.keys(S.pets).length') === 1083, '🐾 every pet (all 1083)');
 q(`ownerAction('maxpets'); ownerAction('bestdeck');`);
 check(q(`Object.values(S.pets).every(function(p){ return p.lvl === MAX_LVL; })`) && q('S.deck.length') === 6, '⭐ max level for every pet, 🃏 best deck');
 check(/every stage/.test(q(`ownerAction('stars')`)) && q('S.stage') === 66 && q('totalStars()') === 198, '⭐⭐⭐ every stage (all 66)');
@@ -688,6 +688,34 @@ check(q('eggTap()') === false && q('eggTap(), eggTap(), eggTap()') === false && 
 q('battle.rnd = function () { return 0.9; }; __bot.sparkUntil = 0;');
 check(q('clickBattle(__bot.x, __bot.y, false)') === false, 'no spark, no confession');
 q('battle = null;'); delete store['daniels-arcade-v1'];
+
+// ---- 🤖 the Bot Invasion (after Robert's bot hunt) ----
+reset(); q("window.ArcadeShop = Object.assign(window.ArcadeShop || {}, { botWarReady: function () { return !!window.__ready; }, winBotWar: function (id) { (window.__wars = window.__wars || []).push(id); return true; } });");
+check(typeof q('startBotWar()') === 'string' && !q('battle'), '🤖 no Bot Invasion before you find all the bots');
+q('window.__ready = true; startBotWar(function () { return 0.5; });');
+check(q('battle.st.botwar') && q('battle.base.join()') === '100,200', '…then: you have 100 HP, the bots 200');
+q('for (var i = 0; i < 100; i++) step();');
+const boss = q("JSON.stringify((function () { var b = battle.units.find(function (u) { return u.id === 'botmaster'; }); return b && { hp: b.maxHp, dmg: b.dmg, buff: b.botBuff }; })())");
+check(boss && JSON.parse(boss).buff && JSON.parse(boss).hp >= 8000 * 2, '…the 👾 Bot Master comes out, with DOUBLE (your power ×2)', boss);
+q('battle.base[1] = 0; endBattle();');
+check(q('(window.__wars || []).join()') === 'sb' && /BOT MASTER/.test(q("document.getElementById('resTitle').textContent")), '…break their base: you beat the Bot Master (counts for 👑 King of the Bots)');
+q('startBotWar(); endBattle(true);');
+check(q('(window.__wars || []).length') === 1 && /gave up/.test(q("document.getElementById('resTitle').textContent")), '…give up: no win');
+check(q('(window.__lost || []).length') === 0, '…(giving up is not losing)');
+q("window.ArcadeShop.loseBotWar = function (id) { (window.__lost = window.__lost || []).push(id); return true; }; startBotWar(); battle.base[0] = 0; endBattle();");
+check(q('(window.__lost || []).join()') === 'sb', '…a real loss: 💥 Cannon Fodder');
+// 👑 King of the Bots: the Bot King
+reset(); q("window.ArcadeShop.botKing = function () { return !!window.__king; };");
+check(q('checkBotKingPet()') === false && !q('S.pets.botking'), '👑 no Bot King before King of the Bots');
+check(q("Object.keys(EGGS).every(function (k) { for (var i = 0; i < 30; i++) { if (hatch(k, true).id === 'botking') return false; } return true; })"), '…and never from an egg');
+reset(); q("window.__king = true; checkBotKingPet();");
+check(q('S.pets.botking.lvl') === q('MAX_LVL') && q("S.deck.includes('botking')"), '…King of the Bots: the 🤖 Bot King joins your deck (max level)');
+q("startStage(1); battle.energy[0] = 0;");
+check(q("summon(0, 'botking') && summon(0, 'botking') && summon(0, 'botking')") && q("battle.units.filter(function (u) { return u.id === 'botking'; }).length") === 3, '…summon him for FREE, as many times as you like');
+q("battle.units.forEach(function (u) { u.summonCd = 1; }); step();");
+check(q("battle.units.some(function (u) { return u.side === 0 && u.id === 'botgrunt'; })"), '…and he summons 🤖 Bot Soldiers');
+q('window.__king = false; delete window.ArcadeShop.botKing; delete window.ArcadeShop.loseBotWar;');
+q('battle = null; delete window.ArcadeShop.botWarReady; delete window.ArcadeShop.winBotWar;');
 
 // ---- screens + drawing ----
 reset();

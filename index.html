@@ -91,6 +91,7 @@
     <button class="green" id="btnPlay">⚔️ Play</button>
     <button class="orange" id="btnOnline">📱 PvP — 2 devices</button>
     <button class="red" id="btnSurvival">♾️ Survival</button>
+    <button class="red" id="btnBotWar" style="display:none;background:linear-gradient(180deg,#74b9ff,#0984e3)">🤖 Bot Invasion</button>
     <button class="red" id="btnPvp">⚔️ PvP — 1 screen</button>
     <button class="green" id="btnDaily">📅 Daily & Quests <span id="dailyDot"></span></button>
     <button id="btnPets">🐾 My Pets & Deck</button>
@@ -285,6 +286,7 @@ const PETS = {
   transcendent: { name: "The Transcendent", emoji: "💫", rarity: "transcendent", cost: 10, hp: 45000, dmg: 600, range: 260, speed: 1.1, rate: 32, fly: true, splash: 200, heal: 300, aura: 0.5, revives: 3, freeze: 80, summon: { id: "@forbidden", every: 480 }, desc: "💫 TRANSCENDENT — beyond every other pet: heals its whole army, +50% damage to friends, freezing star blasts, calls a ⛧ FORBIDDEN pet every 8 s, and comes back THREE times." },
   // 🏗️ THE BUILDER SECRET (found in REBUILD — ArcadeShop.unlockBuilder): never from eggs
   masterbuilder: { name: "Master Builder", emoji: "👷", rarity: "celestial", builder: true, cost: 8, hp: 9000, dmg: 120, range: 40, speed: 1.0, rate: 40, shield: 0.4, summon: { id: "brickwall", every: 360 }, desc: "🏗️ BUILDER SECRET — builds a 🧱 BRICK WALL every 6 s that blocks the enemy's pets, and takes 40% less damage." },
+  botking: { name: "Bot King", emoji: "🤖", rarity: "celestial", botKing: true, cost: 0, hp: 9000, dmg: 150, range: 60, speed: 1.0, rate: 35, shield: 0.3, summon: { id: "botgrunt", every: 240 }, desc: "👑 KING OF THE BOTS — summon him for FREE, as many times as you like. He summons 🤖 Bot Soldiers too!" },
   // 🌀 CHAOS
   chaosvortex: { name: "Chaos Vortex", emoji: "🌀", rarity: "chaos", cost: 10, hp: 30000, dmg: 400, range: 200, speed: 1.0, rate: 34, fly: true, splash: 160, freeze: 60, poison: 120, lifesteal: 0.4, revives: 1, summon: { id: "@secret", every: 360 }, desc: "🌀 CHAOS — a storm that swallows armies: freezes, poisons and heals from whole groups, calls a random 🤫 SECRET pet every 6 s, and comes back once." },
   arcadeking: { name: "Arcade King",     emoji: "👑", rarity: "secret", cost: 10, hp: 12000, dmg: 150, range: 120, speed: 1.0, rate: 36, splash: 80, aura: 0.5, heal: 100, summon: { id: "pup", every: 180 }, desc: "🤫 Rules the arcade: +50% damage to friends, heals them, and calls pups." },
@@ -292,6 +294,11 @@ const PETS = {
 };
 // summoned helpers and the bosses (never in eggs)
 const EXTRA = {
+  // 🤖 THE BOT INVASION (after Robert's bot hunt): the bots, and their 👾 BOT MASTER
+  botgrunt:  { name: "Bot Soldier", emoji: "🤖", cost: 2, hp: 500, dmg: 35, range: 28, speed: 1.3, rate: 30 },
+  botlaser:  { name: "Laser Bot",   emoji: "🦾", cost: 3, hp: 300, dmg: 45, range: 150, speed: 0.9, rate: 50 },
+  botdrone:  { name: "Drone Bot",   emoji: "🛸", cost: 2, hp: 250, dmg: 25, range: 90, speed: 2.0, rate: 26 },
+  botmaster: { name: "Bot Master",  emoji: "👾", cost: 99, hp: 8000, dmg: 90, range: 70, speed: 0.5, rate: 40, shield: 0.3, summon: { id: "botgrunt", every: 300 } },
   brickwall: { name: "Brick Wall", emoji: "🧱", hp: 3000, dmg: 0, range: 0, speed: 0, rate: 999, shield: 0.5 },   // (👷 the Master Builder builds these: they just stand and block)
   builtbot: { name: "Builder Bot", emoji: "🤖", hp: 1500, dmg: 40, range: 30, speed: 1.0, rate: 35 },   // (👷 sometimes builds one — it SPARKS…)
   pup:     { name: "Pup",      emoji: "🐶", hp: 80,  dmg: 10, range: 26,  speed: 1.9, rate: 30 },
@@ -431,7 +438,7 @@ for (const [cname, emoji, role, tier, sig, sigText] of CREATURES) for (const [ek
 const ORIG_ELEMENT = { mouse: "wind", bunny: "nature", bee: "toxic", frog: "water", snail: "earth", bird: "wind", fox: "fire", owl: "shadow", snake: "toxic", turtle: "earth", bat: "shadow", penguin: "ice",
   wolf: "storm", unicorn: "light", scorpion: "toxic", octopus: "water", eagle: "storm", puffer: "water", dragon: "fire", lion: "light", trex: "earth", whale: "water", phoenix: "fire", kraken: "shadow",
   sunspirit: "fire", moonspirit: "ice", rainbow: "light", angel: "light", crystal: "earth", volcanot: "fire", starsprite: "light", comet: "storm", planeteater: "shadow", galaxywhale: "water",
-  masterbuilder: "earth", watcher: "shadow", voidmaw: "shadow", chaosdragon: "fire", doomreaper: "shadow", chaosvortex: "storm", transcendent: "light", arcadeking: "light", danielsummoner: "light", royalguardian: "earth", infinitybeast: "shadow" };
+  masterbuilder: "earth", botking: "storm", watcher: "shadow", voidmaw: "shadow", chaosdragon: "fire", doomreaper: "shadow", chaosvortex: "storm", transcendent: "light", arcadeking: "light", danielsummoner: "light", royalguardian: "earth", infinitybeast: "shadow" };
 for (const [id, el] of Object.entries(ORIG_ELEMENT)) {
   const d = PETS[id]; d.element = el;
   d.role = d.heal ? "healer" : d.shield ? "tank" : d.fly && d.range < 60 ? "flyer" : d.range >= 60 ? "shooter" : d.speed >= 1.7 ? "runner" : "fighter";
@@ -751,7 +758,7 @@ function hatch(kind, free, r1, r2) {   // → { id, fresh, shards } or { error }
   if (egg.prestige) return hatchPrestige();
   if (free) { if (!(S.freeEggs[kind] > 0)) return { error: "You have no free egg of that kind." }; S.freeEggs[kind]--; }
   else { if (!canSpend(egg.cost)) return { error: `You need 🪙 ${egg.cost}.` }; spend(egg.cost); }
-  const rar = rollRarity(egg.odds, r1), pool = Object.keys(PETS).filter((id) => PETS[id].rarity === rar && !PETS[id].event && !PETS[id].builder);   // (🎃 🎄 event pets: event shop only)
+  const rar = rollRarity(egg.odds, r1), pool = Object.keys(PETS).filter((id) => PETS[id].rarity === rar && !PETS[id].event && !PETS[id].builder && !PETS[id].botKing);   // (🎃 🎄 event pets: event shop only)
   const id = pool[Math.floor((r2 === undefined ? Math.random() : r2) * pool.length) % pool.length];
   S.hatched = (S.hatched || 0) + 1; questAdd("hatch", 1);
   let out;
@@ -915,7 +922,7 @@ function startSurvival() {
 function survivalWave(bt) {   // the next wave: more pets, rarer and higher level each time
   bt.wave++;
   const rank = Math.min(7, Math.floor(bt.wave / 4)), lvl = Math.min(MAX_LVL, 1 + Math.floor(bt.wave / 3)), n = Math.min(14, 2 + bt.wave);
-  const pool = Object.keys(PETS).filter((id) => RAR_RANK[PETS[id].rarity] <= rank && RAR_RANK[PETS[id].rarity] >= rank - 2 && !PETS[id].event && !PETS[id].builder);
+  const pool = Object.keys(PETS).filter((id) => RAR_RANK[PETS[id].rarity] <= rank && RAR_RANK[PETS[id].rarity] >= rank - 2 && !PETS[id].event && !PETS[id].builder && !PETS[id].botKing);
   for (let i = 0; i < n; i++) { const u = makeUnit(1, pool[Math.floor(bt.rnd() * pool.length)], lvl, BASE_X[1] - 40 - i * 14, i % 3); bt.units.push(u); }
   bt.texts.push({ x: 700, y: 150, t: 100, text: `♾️ WAVE ${bt.wave}!` });
 }
@@ -1042,6 +1049,22 @@ function startEventBoss(rnd) {   // 👹 the event boss, as strong as how far yo
              base: [Math.round(1000 * (1 + 0.08 * (totalStars() / 10))), st.baseHp], baseMax: [0, st.baseHp], aiWait: 120, bossOut: false };
   battle.baseMax[0] = battle.base[0];
   applyShopAbilities(battle); showBattle(); return null;
+}
+// 🤖 THE BOT INVASION: once you've found every hidden bot (Robert's mission in REBUILD), the bots attack. You get
+// 100 HP, their base has 200 — and every bot copies your power and DOUBLES it. Beat the 👾 Bot Master!
+const botWarReady = () => { try { return !!(window.ArcadeShop && ArcadeShop.botWarReady && ArcadeShop.botWarReady()); } catch (e) { return false; } };
+const BOT_WAR_HP = [100, 200];
+function startBotWar(rnd, force) {
+  if (!force && !botWarReady()) return "🤖 Find all the hidden bots first — Robert's mission in REBUILD (💬 Speak).";
+  const n = Math.max(3, Math.min(STAGES, S.stage)), base = stageInfo(n);
+  const st = Object.assign(base, { botwar: true, boss: true, bossId: "botmaster", elite: 1, bossScale: 0, enemyLvl: MAX_LVL, coins: 0, baseHp: BOT_WAR_HP[1],
+    worldDef: { name: "Bot Invasion", emoji: "🤖", sky: ["#0f2027", "#2c5364"], ground: "#37474f" }, deck: ["botgrunt", "botlaser", "botdrone"] });
+  battle = { st, rnd: rnd || Math.random, frame: 0, units: [], shots: [], fx: [], texts: [], over: false, energy: [5, 5], tick: [0, 0],
+             base: BOT_WAR_HP.slice(), baseMax: BOT_WAR_HP.slice(), aiWait: 120, bossOut: false };
+  applyShopAbilities(battle);
+  battle.base = BOT_WAR_HP.slice(); battle.baseMax = BOT_WAR_HP.slice();   // (100 HP — no boosts)
+  battle.botMul = 2 * (1 + ((battle.shop && battle.shop.power) || 0) / 100);   // the bots: DOUBLE your power
+  showBattle(); return null;
 }
 function redeemEventCode(code) {   // → a message, or null if it isn't an event code
   const c = EVENT_CODES[code]; if (!c) return null;
@@ -1197,6 +1220,7 @@ function step() {
   }
   for (const u of bt.units) {
     if (u.hp <= 0) continue;
+    if (bt.botMul && u.side === 1 && !u.botBuff) { u.botBuff = true; u.hp *= bt.botMul; u.maxHp = u.hp; u.dmg *= bt.botMul; }   // 🤖 ×2
     const d = def(u.id), dir = u.side === 0 ? 1 : -1;
     if (u.poison > 0) { u.poison--; u.hp -= (u.poisonDps || 0) / FPS; if (u.hp <= 0) { hurt(bt, u, 0); continue; } }
     if (u.burn > 0) { u.burn--; u.hp -= (u.burnDps || 0) / FPS; if (u.hp <= 0) { hurt(bt, u, 0); continue; } }   // 🔥
@@ -1289,6 +1313,18 @@ function endBattle(giveUp) {
     const p1 = giveUp ? false : bt.base[1] <= 0 ? true : bt.base[0] <= 0 ? false : bt.base[0] >= bt.base[1];
     S.coins += 25; const ev = giveUp ? "" : addEventCur(2); save();
     showResult(giveUp ? "🏳️ Player 1 gave up — 🔴 Player 2 wins!" : p1 ? "🏆 🟢 PLAYER 1 WINS!" : "🏆 🔴 PLAYER 2 WINS!", `Great battle! 🪙 +25 for playing${ev}. Summoners' health left: 🧙‍♂️ ${Math.max(0, Math.ceil(bt.base[0]))} · 🧙‍♀️ ${Math.max(0, Math.ceil(bt.base[1]))}`, false);
+    return;
+  }
+  if (bt.st.botwar) {   // 🤖 the Bot Invasion
+    bt.over = true;
+    let win = bt.base[1] <= 0 && !giveUp;
+    if (!giveUp && bt.frame >= BATTLE_TIME && bt.base[0] > 0 && bt.base[1] > 0) win = bt.base[0] / bt.baseMax[0] > bt.base[1] / bt.baseMax[1];
+    if (win) {
+      const coins = shopCoins(bt, 300); S.coins += coins; S.wins = (S.wins || 0) + 1; S.botWarWins = (S.botWarWins || 0) + 1; save();
+      try { window.ArcadeShop && ArcadeShop.winBotWar && ArcadeShop.winBotWar("sb"); } catch (e) {}
+      showResult("👾 YOU BEAT THE BOT MASTER!", `The bot invasion is stopped in Summoner Battles! 🪙 +${coins}`, false);
+    } else { save(); if (!giveUp) try { window.ArcadeShop && ArcadeShop.loseBotWar && ArcadeShop.loseBotWar("sb"); } catch (e) {}   // 💥 Cannon Fodder
+      showResult(giveUp ? "🏳️ You gave up" : "💥 The bots won", "Every bot has DOUBLE your power. Try your strongest deck — and spells!", false); }
     return;
   }
   if (bt.st.event) {   // 🎃 🎄 the event boss
@@ -1420,9 +1456,20 @@ function checkBuilderPet() {   // 👷 the Builder secret was found (in REBUILD)
   try { toast("🏗️ BUILDER SECRET! 👷 The Master Builder joins you — he builds brick walls in battle!"); } catch (e) {}
   return true;
 }
+// 👑 KING OF THE BOTS (the Bot Invasion beaten in all 4 games): the Bot King joins you — free to summon, and he summons bots.
+function checkBotKingPet() {
+  let on = false; try { on = !!(window.ArcadeShop && ArcadeShop.botKing && ArcadeShop.botKing()); } catch (e) {}
+  if (!on || S.pets.botking) return false;
+  S.pets.botking = { lvl: MAX_LVL, shards: 0 };
+  if (S.deck.length < DECK_SIZE) S.deck.push("botking"); else S.deck[S.deck.length - 1] = "botking";
+  save();
+  try { toast("👑 KING OF THE BOTS! 🤖 The Bot King joins your deck — summon him for FREE, as often as you like!"); } catch (e) {}
+  return true;
+}
 function renderMenu() {
-  checkBuilderPet();
+  checkBuilderPet(); checkBotKingPet();
   refreshOwnerBtn(); renderEventDecor(); $("rebirthN").textContent = rebirths();
+  $("btnBotWar").style.display = botWarReady() ? "" : "none";   // 🤖
   $("dailyDot").textContent = dailyToClaim() ? "🔴" : "";
   $("petsMax").textContent = Object.keys(PETS).length; $("coins").textContent = infCoins() ? "∞" : S.coins.toLocaleString(); $("stageN").textContent = Math.min(S.stage, TOTAL_STAGES); $("stageMax").textContent = 6 * WORLDS.filter((w, i) => worldOpen(i)).length; $("starsN").textContent = totalStars(); $("petsN").textContent = Object.keys(S.pets).length;
 }
@@ -1462,6 +1509,7 @@ function renderPets() {
 }
 function showPet(id) {
   const d = PETS[id], p = S.pets[id], box = $("petInfo");
+  if (!p && d.botKing) { toast("👑 A secret pet — beat the 🤖 Bot Invasion in all 4 games (King of the Bots) to get him!"); return; }
   if (!p && d.builder) { toast("🏗️ A secret pet — find the Builder secret in REBUILD's last level to get him!"); return; }
   if (!p) { toast(d.event ? `${EVENTS[d.event].emoji} A ${EVENTS[d.event].name} event pet — get it in the event shop while ${EVENTS[d.event].name} is on!` : `❓ A ${RARITY[d.rarity].name} pet — hatch eggs to find it!`); return; }
   const m = lvlMul(p.lvl), full = p.lvl >= MAX_LVL;
@@ -1646,7 +1694,7 @@ function renderCustom(editId) {
 function showBattle() {
   show(null); $("hud").classList.add("on"); $("topHud").classList.add("on");
   $("p2box").style.display = battle.pvp ? "flex" : "none"; $("p1lab").style.display = battle.pvp ? "inline-block" : "none";
-  $("hudStage").textContent = battle.pvp ? "⚔️ PvP" : battle.survival ? "♾️ Survival" : battle.online ? `📱 PvP vs ${NETS.friendName || "a friend"}` : battle.st.event ? `${battle.st.worldDef.emoji} ${battle.st.worldDef.name} — 👹 ${EXTRA[battle.st.bossId].name}` : `${battle.st.worldDef.emoji} Stage ${battle.st.n}${battle.st.boss ? " 👹 BOSS" : ""}`;
+  $("hudStage").textContent = battle.pvp ? "⚔️ PvP" : battle.survival ? "♾️ Survival" : battle.online ? `📱 PvP vs ${NETS.friendName || "a friend"}` : battle.st.botwar ? "🤖 BOT INVASION — 👾 Bot Master" : battle.st.event ? `${battle.st.worldDef.emoji} ${battle.st.worldDef.name} — 👹 ${EXTRA[battle.st.bossId].name}` : `${battle.st.worldDef.emoji} Stage ${battle.st.n}${battle.st.boss ? " 👹 BOSS" : ""}`;
   refreshOwnerBtn();
   const card = (id, attr) => `<div class="card rar-${PETS[id].rarity}" ${attr}="${id}"><span class="c">⚡${PETS[id].cost}</span><div class="e" style="font-size:1.6rem">${PETS[id].emoji}</div><div class="n" style="font-size:.72rem">${PETS[id].name}</div></div>`;
   $("hand2").innerHTML = battle.pvp ? battle.pdeck[1].map((id) => card(id, "data-sum2")).join("") : "";
@@ -1680,6 +1728,7 @@ $("btnPlay").onclick = () => { renderMap(); show("map"); };
 $("btn3d").onclick = () => setMode3d(!S.mode3d);
 $("btn3dB").onclick = () => setMode3d(!S.mode3d);
 $("btnSurvival").onclick = () => startSurvival();
+$("btnBotWar").onclick = () => { const e = startBotWar(); if (e) toast(e); };
 $("btnPvp").onclick = () => { if (!pvpPick.length) pvpPick = Object.keys(S.pets).filter((id) => !(PETS[id].ownerOnly && !isOwner())).sort(() => Math.random() - 0.5).slice(0, DECK_SIZE); renderPvpPick(); show("pvp"); };
 $("pvpRandom").onclick = () => { pvpPick = Object.keys(S.pets).filter((id) => !(PETS[id].ownerOnly && !isOwner())).sort(() => Math.random() - 0.5).slice(0, DECK_SIZE); renderPvpPick(); };
 $("pvpGo").onclick = () => { const e = startPvP(pvpPick); if (e) toast(e); };
