@@ -1052,10 +1052,11 @@ function startEventBoss(rnd) {   // 👹 the event boss, as strong as how far yo
 }
 // 🤖 THE BOT INVASION: once you've found every hidden bot (Robert's mission in REBUILD), the bots attack. You get
 // 100 HP, their base has 200 — and every bot copies your power and DOUBLES it. Beat the 👾 Bot Master!
-const botWarReady = () => { try { return !!(window.ArcadeShop && ArcadeShop.botWarReady && ArcadeShop.botWarReady()); } catch (e) { return false; } };
+const botWarReady = () => { try { return !!(window.ArcadeShop && ArcadeShop.botWarOpen && ArcadeShop.botWarOpen("sb")); } catch (e) { return false; } };   // (one time only)
+const botWarDone = () => { try { return ArcadeShop.botWarsWon().includes("sb"); } catch (e) { return false; } };
 const BOT_WAR_HP = [100, 200];
 function startBotWar(rnd, force) {
-  if (!force && !botWarReady()) return "🤖 Find all the hidden bots first — Robert's mission in REBUILD (💬 Speak).";
+  if (!force && !botWarReady()) return botWarDone() ? "👾 You already beat the Bot Invasion here — it was one time only!" : "🤖 Find all the hidden bots first — Robert's mission in REBUILD (💬 Speak).";
   const n = Math.max(3, Math.min(STAGES, S.stage)), base = stageInfo(n);
   const st = Object.assign(base, { botwar: true, boss: true, bossId: "botmaster", elite: 1, bossScale: 0, enemyLvl: MAX_LVL, coins: 0, baseHp: BOT_WAR_HP[1],
     worldDef: { name: "Bot Invasion", emoji: "🤖", sky: ["#0f2027", "#2c5364"], ground: "#37474f" }, deck: ["botgrunt", "botlaser", "botdrone"] });

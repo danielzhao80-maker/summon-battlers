@@ -690,7 +690,7 @@ check(q('clickBattle(__bot.x, __bot.y, false)') === false, 'no spark, no confess
 q('battle = null;'); delete store['daniels-arcade-v1'];
 
 // ---- 🤖 the Bot Invasion (after Robert's bot hunt) ----
-reset(); q("window.ArcadeShop = Object.assign(window.ArcadeShop || {}, { botWarReady: function () { return !!window.__ready; }, winBotWar: function (id) { (window.__wars = window.__wars || []).push(id); return true; } });");
+reset(); q("window.ArcadeShop = Object.assign(window.ArcadeShop || {}, { botWarOpen: function (id) { return !!window.__ready && !(window.__wars || []).includes(id); }, botWarsWon: function () { return window.__wars || []; }, winBotWar: function (id) { (window.__wars = window.__wars || []).push(id); return true; } });");
 check(typeof q('startBotWar()') === 'string' && !q('battle'), '🤖 no Bot Invasion before you find all the bots');
 q('window.__ready = true; startBotWar(function () { return 0.5; });');
 check(q('battle.st.botwar') && q('battle.base.join()') === '100,200', '…then: you have 100 HP, the bots 200');
@@ -699,8 +699,10 @@ const boss = q("JSON.stringify((function () { var b = battle.units.find(function
 check(boss && JSON.parse(boss).buff && JSON.parse(boss).hp >= 8000 * 2, '…the 👾 Bot Master comes out, with DOUBLE (your power ×2)', boss);
 q('battle.base[1] = 0; endBattle();');
 check(q('(window.__wars || []).join()') === 'sb' && /BOT MASTER/.test(q("document.getElementById('resTitle').textContent")), '…break their base: you beat the Bot Master (counts for 👑 King of the Bots)');
+q('battle = null;'); check(/one time only/.test(q('startBotWar()')) && !q('battle'), '…ONE TIME ONLY: once you beat it, you can\'t play it again');
+q('window.__wars = [];');
 q('startBotWar(); endBattle(true);');
-check(q('(window.__wars || []).length') === 1 && /gave up/.test(q("document.getElementById('resTitle').textContent")), '…give up: no win');
+check(q('(window.__wars || []).length') === 0 && /gave up/.test(q("document.getElementById('resTitle').textContent")), '…give up: no win');
 check(q('(window.__lost || []).length') === 0, '…(giving up is not losing)');
 q("window.ArcadeShop.loseBotWar = function (id) { (window.__lost = window.__lost || []).push(id); return true; }; startBotWar(); battle.base[0] = 0; endBattle();");
 check(q('(window.__lost || []).join()') === 'sb', '…a real loss: 💥 Cannon Fodder');
@@ -715,7 +717,7 @@ check(q("summon(0, 'botking') && summon(0, 'botking') && summon(0, 'botking')") 
 q("battle.units.forEach(function (u) { u.summonCd = 1; }); step();");
 check(q("battle.units.some(function (u) { return u.side === 0 && u.id === 'botgrunt'; })"), '…and he summons 🤖 Bot Soldiers');
 q('window.__king = false; delete window.ArcadeShop.botKing; delete window.ArcadeShop.loseBotWar;');
-q('battle = null; delete window.ArcadeShop.botWarReady; delete window.ArcadeShop.winBotWar;');
+q('battle = null; delete window.ArcadeShop.botWarOpen; delete window.ArcadeShop.botWarsWon; delete window.ArcadeShop.winBotWar;');
 
 // ---- screens + drawing ----
 reset();
