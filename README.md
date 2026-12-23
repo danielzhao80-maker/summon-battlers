@@ -15,7 +15,7 @@
 - 🥚 **1,000+ pets** in 10 rarities to hatch and level up (abilities unlock at Lv 3, 6 and 10)
 - 🗺️ 30 stages in 5 worlds with 👹 bosses, ♾️ Survival, ✨ spells, 📅 daily quests
 - 🌐 Online fights and ⚔️ 2-player PvP, plus a 🎲 3D mode
-- 🎃🎄 Halloween and Christmas events with event pets and bosses
+- 🎉 Six events with their own pets and bosses: 🎃 Halloween, 🎄 Christmas, 💘 Valentine's, 🌸 Spring Fling, ☀️ Summer Solstice and 🍂 Autumn Harvest (each has its own file in `events/`)
 
 ## Play it on your computer
 

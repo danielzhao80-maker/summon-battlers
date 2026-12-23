@@ -1,7 +1,7 @@
 // 🐾 Summoner Battles: eggs, levels, deck, battles (pets, powers, bosses, AI), stars, rewards, codes, drawing.
 // Run: node tools/test-summon.js
 const fs = require('fs'), vm = require('vm');
-const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+const html = require('./load-game')(require('path').join(__dirname, '..', 'index.html'));
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
 
 const anyHandler = {
@@ -139,7 +139,7 @@ const run = (n, max) => q(`(function(){ var i = 0; while (battle && !battle.over
 
 // ---- start ----
 reset();
-check(q('Object.keys(PETS).length') === 1083 && q('Object.keys(S.pets).length') === 4 && q('S.deck.length') === 4 && q('S.coins') === 250, 'a new player: 1083 pets (24 + 47 top-rarity + 3 👑 owner-only + 1000 elemental + 8 🎃🎄 event + the 👑 Bot King), 4 to start with, 🪙 250');
+check(q('Object.keys(PETS).length') === 1102 && q('Object.keys(S.pets).length') === 4 && q('S.deck.length') === 4 && q('S.coins') === 250, 'a new player: 1102 pets (24 + 47 top-rarity + 3 👑 owner-only + 1000 elemental + 27 event + the 👑 Bot King), 4 to start with, 🪙 250');
 check(JSON.stringify(q('RAR_ORDER')) === JSON.stringify(['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'divine', 'celestial', 'secret', 'forbidden', 'chaos', 'transcendent', 'owner']), '13 rarities: Common … 🤫 Secret, ⛧ Forbidden, 🌀 Chaos, 💫 Transcendent and 👑 Owner');
 check(q("Object.values(PETS).filter(function (p) { return p.rarity === 'transcendent'; }).length") === 10 && q('RAR_MUL.transcendent') > q('RAR_MUL.chaos') && q('RAR_RANK.transcendent') > q('RAR_RANK.chaos') && q('RAR_RANK.owner') > q('RAR_RANK.transcendent'), '💫 Transcendent: 10 pets, above Chaos (only 👑 Owner is higher)');
 check(q("Object.keys(EGGS).filter(function (k) { return EGGS[k].odds.transcendent > 0; }).join()") === 'chaos' && q("EGGS.chaos.odds.transcendent") === 1, '…only from the 🌪️ Chaos Egg (1%)');
@@ -331,7 +331,7 @@ if (process.env.OWNER_CODE) {   // the real code is only checked when given: OWN
 check(/10,000/.test(q(`ownerAction('coins')`)) && q('S.coins') === 10250 && q('ownerVisit') === true, '🪙 +10,000 coins (and the 👑 button shows for this visit)');
 q(`ownerAction('infcoins'); S.coins = 0;`);
 check(!q(`hatch('cosmic').error`) && q('S.coins') === 0, '♾️ infinite coins: eggs are free');
-check(/1083/.test(q(`ownerAction('allpets')`)) && q('Object.keys(S.pets).length') === 1083, '🐾 every pet (all 1083)');
+check(/1102/.test(q(`ownerAction('allpets')`)) && q('Object.keys(S.pets).length') === 1102, '🐾 every pet (all 1102)');
 q(`ownerAction('maxpets'); ownerAction('bestdeck');`);
 check(q(`Object.values(S.pets).every(function(p){ return p.lvl === MAX_LVL; })`) && q('S.deck.length') === 6, '⭐ max level for every pet, 🃏 best deck');
 check(/every stage/.test(q(`ownerAction('stars')`)) && q('S.stage') === 66 && q('totalStars()') === 198, '⭐⭐⭐ every stage (all 66)');
@@ -579,7 +579,7 @@ check(q('eventNow(new Date(2026, 5, 1)).id') === 'christmas', 'the arcade’s /c
 store['summon_battlers_event_force'] = 'halloween';
 check(q('eventNow(new Date(2026, 5, 1)).id') === 'halloween', "…and the owner's switch wins over the link");
 delete store['monster_attack_event_force'];
-check(q('Object.keys(EVENT_PETS).length') === 8 && q('Object.keys(EVENT_PETS).every(function (id) { return PETS[id] && abilitiesOf(id).length === 3; })'), '8 event pets (4 each), with abilities that unlock');
+check(q('Object.keys(EVENT_PETS).length') === 27 && q('Object.keys(EVENT_PETS).every(function (id) { return PETS[id] && abilitiesOf(id).length === 3; })'), '27 event pets (4 each, and a boss pet for each season), with abilities that unlock');
 check(q('Object.keys(EVENTS).every(function (k) { return EVENTS[k].foes.every(function (id) { return !!PETS[id]; }); })'), "every boss fight's enemy pets exist");
 reset({ freeEggs: { celestial: 300, cosmic: 300 } });
 check(q(`(function () { for (var i = 0; i < 300; i++) { hatch('celestial', true); hatch('cosmic', true); } return !Object.keys(S.pets).some(function (id) { return PETS[id].event; }); })()`), 'event pets never come out of normal eggs');
@@ -620,12 +620,30 @@ q("startEventBoss(); battle.base[1] = 0; step();");
 check(/SNOW MONSTER/.test(q("document.getElementById('resTitle').textContent")) && q('S.presents') === 40, '☃️ beat the Snow Monster: 🎁 40');
 q('battle = null; renderEvent();');
 check(/Santa Claus/.test(q("document.getElementById('evBody').innerHTML")) && /Christmas Event/.test(q("document.getElementById('evTitle').textContent")), 'the 🎄 event screen draws');
+// 💘 Valentine's
+delete store['summon_battlers_event_force'];
+check(q('eventNow(new Date(2027, 1, 1)).id') === 'valentine' && q('eventNow(new Date(2027, 1, 21)).id') === 'valentine' && q('eventNow(new Date(2027, 1, 22))') === null, "💘 Valentine's: 1 – 21 February");
+store['summon_battlers_event_force'] = 'valentine'; reset();
+check(/love letter/i.test(q('claimEventDaily(new Date(2027, 1, 5))')) && q('S.hearts') >= 8 && q('S.hearts') <= 20, '💌 a love letter a day: 💖 8 – 20');
+reset(); check(/VALENTINE'S DAY/.test(q('claimEventDaily(new Date(2027, 1, 14))')) && q('S.hearts') === 100 && q('S.freeEggs.golden') === 1, "💘 Valentine's Day: 💖 100 and a Golden Egg");
+reset({ hearts: 700 });
+check(['cuddlebear', 'lovebird', 'cupid', 'queenhearts'].every(function (id) { return q("buyEventPet('" + id + "')") === null && q("owned('" + id + "')"); }) && q('S.hearts') === 70, "🛒 the Valentine's shop: 🧸 Cuddle Bear, 🕊️ Lovebird, 👼 Cupid, 👸 Queen of Hearts");
+check(/Christmas event shop/.test(q("buyEventPet('santa')")), "…and Christmas pets aren't sold at Valentine's");
+check(/\+30 hearts/.test(q("redeemCode('bemine')")) && /\+50 hearts/.test(q("redeemCode('LOVEBUG')")), '🎁 BEMINE: 💖 30 · LOVEBUG: 💖 50');
+reset({ stage: 9, pets: { mouse: { lvl: 1, shards: 0 } }, deck: ['mouse'] });
+check(q('startEventBoss()') === null && q('battle.st.bossId') === 'cupidqueen', "👹 the 💘 Cupid Queen boss fight, in Lovers' Garden");
+q('for (var i = 0; i < 200; i++) step();');
+check(q("battle.units.some(function (u) { return u.id === 'cupidqueen' && u.side === 1; })"), '…the Cupid Queen comes out');
+q('battle.base[1] = 0; step();');
+check(/CUPID QUEEN/.test(q("document.getElementById('resTitle').textContent")) && q('S.hearts') === 40 && q('S.evBossWins.valentine') === 1 && /Sweetheart/.test(q("document.getElementById('resText').textContent")), 'beat her: 💖 40 and the 💕 Sweetheart badge');
+q('battle = null; renderEvent();');
+check(/Queen of Hearts/.test(q("document.getElementById('evBody').innerHTML")) && /Love Letter/.test(q("document.getElementById('evBody').innerHTML")) && /Heart Box/.test(q("document.getElementById('evBody').innerHTML")), "the 💘 event screen draws (shop, love letter, Heart Box)");
 // owner
 reset({ owner: true });
 check(/Halloween event ON/.test(q("ownerAction('evforce', 'halloween')")) && store['summon_battlers_event_force'] === 'halloween', '👑 owner: turn Halloween on');
 check(/Events off/.test(q("ownerAction('evforce', 'off')")) && q('eventNow()') === null, '…or events off');
 q("ownerAction('evcur'); ownerAction('evpets');");
-check(q('S.candy') === 500 && q('S.presents') === 500 && q("Object.keys(EVENT_PETS).every(function (id) { return owned(id); })"), '…+500 of each, and all 8 event pets');
+check(q('S.candy') === 500 && q('S.presents') === 500 && q("Object.keys(EVENT_PETS).every(function (id) { return owned(id); })"), '…+500 of each, and all the event pets');
 q('ownerAction("evforce", "");'); delete store['summon_battlers_event_force'];
 q('renderEvent();');
 check(q("document.getElementById('evBody').innerHTML") === '' || q('eventNow()') !== null, 'no event: the event screen says come back later');
